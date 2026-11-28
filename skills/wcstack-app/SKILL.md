@@ -2,7 +2,7 @@
 name: wcstack-app
 description: Build web apps, SPAs, and demo pages with wcstack (@wcstack/state, router, signals, and the wcs-* I/O node components such as wcs-fetch / wcs-storage / wcs-ws / wcs-midi / wcs-audio). Follows the project's standards-first, zero-config, buildless principles — one-line CDN loading, then state design → data-wcs binding → I/O node wiring → routing, with exact syntax. Use when the user asks (in any language) to build something with wcstack, wcs-state, data-wcs, wcs-fetch or other wcs-* tags, or a signals-based app (e.g. "build an app with wcstack", 「wcstackでアプリを作って」「wcs-fetchで〜して」). Also covers embedding wcs-* I/O nodes inside a React / Vue / Svelte / Solid app via the wc-bindable adapters. Do NOT use for generic Web Components / Custom Elements questions unrelated to wcstack, for building React / Vue / Lit / NoJS apps that do not touch wcstack, or for developing or modifying the wcstack packages themselves.
 metadata:
-  wcstack-version: "4.32.0"
+  wcstack-version: "4.33.0"
 ---
 
 # Building apps with wcstack
@@ -11,7 +11,7 @@ metadata:
 
 wcstack is a family of "standards-first, zero-config, buildless" Web Components packages. An app is correctly a **single HTML file + one-line CDN loads** — do not introduce bundlers, build steps, or npm install unless the user explicitly asks for them. A request for TypeScript or a production build is such a request: keep the state in a `.ts` file and build with Vite and `@wcstack/typescript/vite` (`references/verification.md` §2).
 
-**This skill describes wcstack 4.32.0** (the `wcstack-version` above): every rule here is that release's. A page pinned to an older 4.x release: `references/versions.md`. 3.x code: `references/state-binding.md` §16 and `docs/migration-v4.md` in the wcstack repo. Upgrading a 4.x app: `docs/upgrading-4x.md` in the wcstack repo. If the installed / CDN version is newer than this skill, spot-check syntax against the package READMEs.
+**This skill describes wcstack 4.33.0** (the `wcstack-version` above): every rule here is that release's. A page pinned to an older 4.x release: `references/versions.md`. 3.x code: `references/state-binding.md` §16 and `docs/migration-v4.md` in the wcstack repo. Upgrading a 4.x app: `docs/upgrading-4x.md` in the wcstack repo. If the installed / CDN version is newer than this skill, spot-check syntax against the package READMEs.
 
 What 4.0 changed from 3.x — write the 4.0 form even if you remember the 3.x one:
 
@@ -49,18 +49,18 @@ What 4.0 changed from 3.x — write the 4.0 form even if you remember the 3.x on
 ### 2. HTML scaffold
 
 ```html
-<!-- one /auto line per package; @wcstack/state/auto goes LAST -->
-<script type="module" src="https://esm.run/@wcstack/fetch/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/router/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+<!-- one /auto line per package, all at one version; @wcstack/state/auto goes LAST -->
+<script type="module" src="https://esm.run/@wcstack/fetch@4.33.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/router@4.33.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@4.33.0/auto"></script>
 ```
 
-- **State loads last.** A binding on a not-yet-defined element waits for its definition, but a **command-token emit is never replayed**: with state first, a `$command.x.emit()` fired before an I/O element is defined is silently dropped. `@wcstack/devtools/auto` also goes before state. Where you cannot control the order (a pasted snippet, the autoloader), gate the control on `<wcs-defined tags="…" timeout="5000">`'s **`pending`** output (`disabled:`) — never `await customElements.whenDefined()`, which never rejects for a tag that never loads.
-- signals apps import **only from `@wcstack/signals/dom`** (mixing `.` and `/dom` duplicates the reactive core).
+- **State loads last.** A binding on a not-yet-defined element waits for its definition, but a **command-token emit is never replayed**: with state first, a `$command.x.emit()` fired before an I/O element is defined is silently dropped. `@wcstack/devtools/auto` also goes before state. **An element that starts on its own acts before state, too**: `<wcs-sse url="…">` / `<wcs-ws url="…">` / `<wcs-broadcast name="…">` written in the markup connect as soon as they are defined, and the events they dispatch before state binds reach no `eventToken.` / `$on` (an SSE snapshot lost: 8 waiting, 0 shown). Give the starting input from state — `data-wcs="url: streamUrl; eventToken.message: onEvent"` — so the element starts once the page is bound (4.33: `[wcs/event-before-binding]` at run time and in the lint). Where you cannot control the order (a pasted snippet, the autoloader), gate the control on `<wcs-defined tags="…" timeout="5000">`'s **`pending`** output (`disabled:`) — never `await customElements.whenDefined()`, which never rejects for a tag that never loads.
+- signals apps import **only from `@wcstack/signals/dom`, at one URL** (mixing `.` and `/dom` from esm.run or jsDelivr `+esm` — or two versions — duplicates the reactive core: a clock that never ticks). 4.33: the second core warns `[wcs/signals-second-core]`, and the lint's `wcs/signals-dual-entry` reads the page's modules. `resource` / `streamResource` restart on what `args` reads, never on a signal `source` reads (4.33; before, one read before the first `await` restarted it by accident).
 - An SPA **must have `<base href="/">`** (or the basename, `/ja/`) in `<head>`, and **`<wcs-outlet>` right after its `<wcs-router>`** — to render inside `<main>`, put both there.
 - **Always set `<html lang>`** — the locale of the `locale` / `date` / `time` / `datetime` filters, read when state loads.
 - **One copy of each package, every wcstack line at one version.** `wcstack/auto` bundles state + router + fetch + storage + autoloader in one file — use it when the app uses that core anyway. Never merge files with jsDelivr `/combine/`.
-- `esm.run/@wcstack/<pkg>/auto` follows npm `latest`. To stay on a release, pin it on every line (`@wcstack/state@4.32.0/auto`) and keep `@wcstack/lint` at that version.
+- The examples pin the release this skill was checked against (`@wcstack/state@4.33.0/auto`): keep every line and `@wcstack/lint` at one version. An unpinned `esm.run/@wcstack/<pkg>/auto` follows npm `latest`, and the page changes under you.
 - **Production hardening, CSP, SRI and the split entries — only when the user asks**: `references/state-binding.md` §1–2. The one CSP fact that silently breaks a working page: the inline `<script type="module">` inside `<wcs-state>` is imported through a `blob:` URL, so under a strict policy the `<script>` that loads state needs the page nonce — or move the state to `src="./state.js"`.
 
 ### 3. State design
@@ -93,6 +93,7 @@ Four wiring forms between state and an I/O node:
 - **User content is never markup.** Every `{{ }}`, `data-wcs` and comment binding in the page when state binds it is a binding, and HTML-escaping does not neutralize `{{ }}`. Deliver user content through state with a text binding; put markup you did not write in an element marked `data-wcs-ignore`; sanitize before `html:`; validate URLs bound to `href:` / `src:`.
 - **Lists**: reorder or filter by assigning a new array — rows move with their objects. A row write inside `for:` over a getter that returns a *filtered copy* does not reach the source list's row bindings (#365): toggle from a handler that reassigns the source list.
 - **I/O nodes never throw**: a refused request, a missing API or a network failure ends in `error` / `errorInfo` — bind them and show them. `wcs-fetch:response` fires on HTTP errors too (check `event.detail.status`). A command runs **before** the bindings of its own update: give the url to the command (`this.$command.load.emit(url)`), or write the inputs and fire `trigger` (bindings apply in the order written). Live handles (`MediaStream`) go element to element through `eventToken` → `$command.attachStream`, never through state.
+- **Before state binds, the page already works.** Text typed into a form and a submit made before the binding are kept and made once bound (the forms add-on, 4.27; in `/auto`) — no `disabled` needed for them. A **file** chosen before `onchange:` is bound is lost: write `disabled` on the file input in the markup and enable it by a binding (`disabled: notReady`). Tests wait for a sign the page is bound (a `data-ready` your `$connectedCallback` sets), not for the first paint.
 - **Routing**: on a router page use `<wcs-link to="…">`, not `<a>`; a route that must not render empty loads its data in a **guard** (an object return lands in `<wcs-router>.data`); wrap text `{{ }}` directly under `<wcs-route>` in an element; a guard is evaluated from a `blob:` URL — no static `import` (`references/router-and-scaffold.md` §4).
 - **Animation**: enter is plain CSS (`@starting-style`); leave and move need `<wcs-view-transition>` (one per document).
 - **A custom element with its own state**: DCC (`data-wc-definition`, no JS class) **or** `bind-component` (a class you already write; mount a subtree with `data-wcs="state: user"`) — never both (`references/state-binding.md` §12). In `@wcstack/audio`, structural attributes (`out` / `param` / `note` / `poly`) rebuild the graph — bind numeric params only.
@@ -184,7 +185,7 @@ Run the lint first (§5); then check the page against this table. Each reference
 | `$renderedCallback` as a watcher | Never fires for a path no live binding renders | `$watch: { path(cur, prev) { … } }` |
 | `@wcstack/state/auto` before an I/O package's `/auto` | A `$command.x.emit()` in the load window reaches no one and is dropped | Every I/O `/auto` first, state last; `<wcs-defined>`'s `pending` where the order is not yours |
 | An SPA without `<base href>`; `<wcs-outlet>` away from its `<wcs-router>` | Deep links break; the router makes its own outlet and pages render above the header | `<base href="/">` in `<head>`; the outlet right after the router |
-| `<wcs-storage>` `value` bound without `#init=element` | The seed is saved over the stored value on every load — data loss (lint error) | `value#init=element: slot`, seeded `null` |
+| `<wcs-storage>` `value` bound without `#init=element` | The seed is saved over the stored value on every load — data loss (lint error) | `value#init=element: slot`, seeded `null`; a stored list is drawn through a getter, `get rows() { return this.slot ?? []; }` and `for: rows` (`for:` needs an array; a write to `slot.3.x` reaches the getter's rows) |
 | An I/O node with no failure output bound; `wcs-fetch:response` read as success | A refused or failed request does nothing visible; the response event fires on HTTP errors too | Bind `errorInfo` and show it; check `event.detail.status` |
 | `url` / `body` written and `command.fetch:` emitted in one handler | The request carries the values from **before** the change | `this.$command.load.emit(url)`, or write the inputs and fire `trigger` |
 | Waiting for the same value again (a `$watch` on `status` to see a second `DELETE` finish) | The same-value guard skips it — nothing fires | `eventToken.value` + `$on` (every response), or `loading` going `true` → `false` |
@@ -197,7 +198,7 @@ Run the lint first (§5); then check the page against this table. Each reference
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/state@4.33.0/auto"></script>
 </head>
 <body>
 <wcs-state>
