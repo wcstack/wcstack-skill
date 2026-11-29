@@ -1,6 +1,6 @@
 # Forms — a page that is mostly a form
 
-Sources: `docs/forms.md` (+ `.ja.md`), `packages/state/README.md` "Forms: what happens outside the `input` event" and "Two-Way Binding", `packages/state/src/features/forms.ts`, `docs/timing-and-firing-contract.md` §25, `packages/fetch/README.md`, `docs/seam-apps.md` (ekiden-entry). Verified against wcstack 4.33.0; every snippet here was run in Chromium.
+Sources: `docs/forms.md` (+ `.ja.md`), `packages/state/README.md` "Forms: what happens outside the `input` event" and "Two-Way Binding", `packages/state/src/features/forms.ts`, `docs/timing-and-firing-contract.md` §25, `packages/fetch/README.md`, `docs/seam-apps.md` (ekiden-entry). Verified against wcstack 4.34.0; every snippet here was run in Chromium.
 
 Read this before building an application form, an entry sheet or a wizard: text typed with an IME (Japanese, Chinese, Korean), fields that format what is typed, autofill, a reset button, rows of inputs that move, form controls of your own.
 
@@ -12,7 +12,7 @@ In `/auto`, `.` and the `wcstack/auto` bundle; a split page installs `@wcstack/s
 - **A value with no `input` event reaches state**: on `change` (an autofill that fires `change` alone), and for each field of a form before its `submit` handlers run (a value put in silently).
 - **After a reset** (`<button type="reset">`, `form.reset()`) each bound control writes its reset value to state and is written from state again.
 - **Before state binds the form** (the router drew it while the root state loads), nothing is lost and nothing is sent:
-  - the browser never sends a form whose submit is prevented (`onsubmit#prevent`);
+  - the browser never sends a form whose submit is prevented (`onsubmit#prevent`) — write `#prevent` on every form the page handles itself: 5.0 prevents by default for a form with neither `action` nor `method`, and 4.34 says so when a form was sent because nothing prevented it (`[wcs/v5-migration]`, also on the next load of the tab);
   - a submit made then is made again once the form is bound, with the button pressed;
   - what the user typed is given back and told to state.
 
@@ -75,7 +75,7 @@ typePhone(e) {
 ```
 
 - **An input filter converts on the way in only** (`value|trim: name`): state gets the trimmed text, the field stays as typed.
-- **Numbers**: an element's `value` is a string — `count + 1` is `"51"`. `valueAsNumber: count` (number, range, date and time types) or `value|number: count` (`|int`, `|float`). Lint `wcs/number-written-as-string`. An emptied `valueAsNumber:` field gives `NaN`; `value|number:` gives `0`.
+- **Numbers**: an element's `value` is a string — `count + 1` is `"51"`. `valueAsNumber: count` (number, range, date and time types) or `value|number: count` (`|int`, `|float`). Lint `wcs/number-written-as-string`. An emptied `valueAsNumber:` field gives `NaN`; `value|number:` gives `0`. In 5.0 a two-way `value:` on `<input type="number">` writes a number itself (`null` when empty); 4.34 warns when such a field wrote a string over a number (`[wcs/v5-migration]`). `valueAsNumber:` is the same on both.
 
 ## 4. Values the user did not type
 

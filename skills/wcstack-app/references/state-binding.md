@@ -1,6 +1,6 @@
 # @wcstack/state Reference
 
-Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/migration-v4.md`, `docs/state-errors.md` (message numbers) and the 4.0.0 CHANGELOG entry — plus what 4.0 keeps from the 3.x documentation: `packages/state/README.ja.md`, `packages/state/examples/*`, `packages/fetch/examples/users-crud`, `docs/csp.md` / `docs/sri.md` / `docs/state-list-key-design.md` / `docs/state-watch-hook-design.md` / `docs/timing-and-firing-contract.md`. All verified against real code at v4.33.0, and the 4.0 rules against the 4.0 engine source. **The rules are 4.0's.** A form from 3.x code and what replaced it: §16.
+Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/migration-v4.md`, `docs/state-errors.md` (message numbers) and the 4.0.0 CHANGELOG entry — plus what 4.0 keeps from the 3.x documentation: `packages/state/README.ja.md`, `packages/state/examples/*`, `packages/fetch/examples/users-crud`, `docs/csp.md` / `docs/sri.md` / `docs/state-list-key-design.md` / `docs/state-watch-hook-design.md` / `docs/timing-and-firing-contract.md`. All verified against real code at v4.34.0, and the 4.0 rules against the 4.0 engine source. **The rules are 4.0's.** A form from 3.x code and what replaced it: §16.
 
 ## 1. CDN Loading
 
@@ -21,7 +21,7 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 
 ```html
 <script type="module"
-        src="https://cdn.jsdelivr.net/npm/@wcstack/state@4.33.0/dist/auto.min.js"
+        src="https://cdn.jsdelivr.net/npm/@wcstack/state@4.34.0/dist/auto.min.js"
         integrity="sha384-…"></script>
 ```
 
@@ -39,7 +39,7 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 **The split auto entry** — one tag, no import map:
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@wcstack/state@4.33.0/dist/split/auto.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@wcstack/state@4.34.0/dist/split/auto.js"></script>
 <wcs-state features="scopes diagnostics">          <!-- the document's root <wcs-state> -->
   <script type="module">
     export default {
@@ -63,9 +63,9 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 <script type="importmap">
 {
   "imports": {
-    "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@4.33.0/dist/split/core.js",
-    "@wcstack/state/features/temporal": "https://cdn.jsdelivr.net/npm/@wcstack/state@4.33.0/dist/split/features/temporal.js",
-    "@wcstack/state/features/formats": "https://cdn.jsdelivr.net/npm/@wcstack/state@4.33.0/dist/split/features/formats.js"
+    "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@4.34.0/dist/split/core.js",
+    "@wcstack/state/features/temporal": "https://cdn.jsdelivr.net/npm/@wcstack/state@4.34.0/dist/split/features/temporal.js",
+    "@wcstack/state/features/formats": "https://cdn.jsdelivr.net/npm/@wcstack/state@4.34.0/dist/split/features/formats.js"
   }
 }
 </script>
@@ -88,6 +88,7 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 | `…/features/recursion` | `$recursion` and `**` |
 | `…/features/ssr` | `enable-ssr` (server rendering and hydration) |
 | `…/features/devtools` | the DevTools hook source |
+| `…/features/v5-migration` | the `[wcs/v5-migration]` notices — what 5.0 changes for this page (§17; since 4.34, and 5.0 removes it) |
 | `…/features/diagnostics` | the sentences of the numbered messages (did-you-mean, the replacement for a removed 3.x name), the bound / `$watch` path warnings (`wcs/binding-path-missing`), the CSP / Trusted Types explanations |
 | `@wcstack/state/define` | `defineState` and the types — no runtime |
 
@@ -143,7 +144,7 @@ A source that cannot load fails the element (§11): `state="<id>"` reads only a 
 | `src="./data.json"` | `fetch(url)` | `connect-src <origin>` |
 | inner `<script type="module">` (method 5 — the default in every example) | text is extracted and imported through a **`blob:` URL** | **the page nonce on the `<script>` that loads state**, or **`script-src blob:`** |
 
-**The page's nonce rescues method 5 — on the `<script>` that loads state, not on the inner one.** A module's `import()` inherits the nonce of the `<script>` that loaded that module, so `<script type="module" nonce="{RANDOM}" src="https://cdn.jsdelivr.net/npm/@wcstack/state@4.33.0/dist/auto.min.js">` admits the `blob:` import under a policy without `blob:` (the browser's rule, not a wcstack feature — checked on Chromium, Firefox and WebKit). A hash cannot do this: a `blob:` module is fetched as an external script, so no inline hash ever matches it. Where no nonce can be issued (static hosting), it is `src="./state.js"` or `script-src blob:`, and opening `script-src blob:` means "allow all dynamically generated scripts", which gives away most of the reason for having a CSP. **Under a strict CSP, `src="./state.js"` stays the preferred form** — it needs neither `blob:` nor the nonce hand-off, and the double run below does not happen. Other consequences worth knowing before you write the policy:
+**The page's nonce rescues method 5 — on the `<script>` that loads state, not on the inner one.** A module's `import()` inherits the nonce of the `<script>` that loaded that module, so `<script type="module" nonce="{RANDOM}" src="https://cdn.jsdelivr.net/npm/@wcstack/state@4.34.0/dist/auto.min.js">` admits the `blob:` import under a policy without `blob:` (the browser's rule, not a wcstack feature — checked on Chromium, Firefox and WebKit). A hash cannot do this: a `blob:` module is fetched as an external script, so no inline hash ever matches it. Where no nonce can be issued (static hosting), it is `src="./state.js"` or `script-src blob:`, and opening `script-src blob:` means "allow all dynamically generated scripts", which gives away most of the reason for having a CSP. **Under a strict CSP, `src="./state.js"` stays the preferred form** — it needs neither `blob:` nor the nonce hand-off, and the double run below does not happen. Other consequences worth knowing before you write the policy:
 
 - **The browser evaluates the inner `<script type="module">` too.** Being a child of `<wcs-state>` does not stop it (only a `<template>` does). Its export goes nowhere, so state is unaffected, but with no CSP — or with the nonce on that inner `<script>` as well — **its top-level code runs twice**: once by the browser, once through state's `blob:` import. Under a CSP without a nonce on it, the browser's run is refused and the console shows one violation; state still loads. Either way, **keep side effects out of the top level** (no `fetch`, logging or assignments to globals next to `export default { … }`); do that work in methods or `$connectedCallback`.
 - **`<wcs-guard-handler>` goes through `blob:` too, and has no `src=` form.** The nonce on the `<script>` that loads router admits it the same way. Without a nonce, using guards forces `script-src blob:` (router also retries through a `data:` URL, so `script-src data:` would pass too — do not open it; it is the riskier source) — control access on the route-content side instead if the policy must stay strict.
@@ -156,7 +157,7 @@ A source that cannot load fails the element (§11): `state="<id>"` reads only a 
 ### Security — values, URLs and user content
 
 - **State does not sanitize values.** Text bindings (`textContent:`, `{{ }}`, comment bindings) write text, so a value never becomes markup there. `innerHTML:` / `html:` write HTML: sanitize user content first (and under Trusted Types, through your policy).
-- **Validate URLs you bind** to `href:` / `src:` / `attr.href:` — a `javascript:` URL runs on click. Never bind handler strings to `attr.on*:` (state does not refuse it); keep `'unsafe-inline'` out of `script-src` so such a string cannot run.
+- **Validate URLs you bind** to `href:` / `src:` / `attr.href:` — a `javascript:` URL runs on click. Never bind handler strings to `attr.on*:` (4.x does not refuse it; 4.34 warns, and 5.0 refuses it and a `javascript:` URL in a bound `href` / `src` — §17); keep `'unsafe-inline'` out of `script-src` so such a string cannot run.
 - **User content must not become page markup.** When state binds the page it reads every `{{ … }}`, `data-wcs` and `<!--@@: … -->` / `<!--@@wcs-text: … -->` under the root (and in route content the router hands it) as a binding — client-side template injection when a non-SSR server template or your own code put user text there. HTML-escaping does not neutralize `{{ }}` (braces are not HTML-special); `$behavior.enableMustache: false` does not stop comment bindings; since 4.3, an element marked **`data-wcs-ignore`** is not walked — neither its own `data-wcs` nor any `{{ }}`, `data-wcs` or comment binding in it, at page level, in templates or in content the router hands over (the name follows `bindAttributeName`; the lint skips it too); up to 4.2 there was no opt-out. Deliver user content through state — `json=` / `src=` / `setInitialState()` / a fetch — and render it with a text binding.
 - **SSR output**: keep its comments (§11) — stripping them also lets `{{ }}` inside rendered values be read as bindings on the client.
 
@@ -324,6 +325,7 @@ this.items = await (await fetch("/api/items")).json();
 ```
 
 - **Opt-in and per-path.** Undeclared lists behave exactly as before at zero extra cost. Nesting is opt-in too — only declared paths are key-matched.
+- **5.0 matches rows by `id` with no declaration** (§17) — when every row is a plain object with a unique `id`, for a getter's list too. On 4.34 a list that is assigned other objects with the ids its rows had warns once (`[wcs/v5-migration]`): declare the key and the page does the same on both.
 - **Name the path the list is assigned to, never a getter**: rows are kept when an array is assigned to the declared path, and a getter's list is never assigned — the declaration does nothing (4.33: `[wcs/list-keys-getter]` when the state loads).
 - **An unchanged refresh is free**: no field writes, no DOM work. A keyed refresh fires `$watch` only for the fields that changed, with a real `prev` (§10).
 - **The assignment reaches whatever reads the list** (4.30): a getter over it — `get done() { return this.cards.filter((c) => c.status === "done"); }` — is evaluated again after a refresh that changed a row's field. Up to 4.29 it was told only when rows were added, removed or moved: a card whose `status` changed left its column and entered no other (`versions.md`).
@@ -441,7 +443,7 @@ Path getters are **lazy**; "does this getter run?" depends on where demand comes
 | `this.$setAll(path, indexes, value, options?)` | Write to **every** address a wildcard path matches, in place — see below |
 | `this.$update(path, indexes, fn)` | Change **one** address from its current value (4.16): one index per `*` exactly (`wcs/index-arity`), `fn(current, ...indexes)` runs at that row, `undefined` writes nothing — see below |
 | `this.$resolve(path, indexes, value?)` | Read/write at specific indexes. The index count must match the path's `*` count **exactly** (`wcs/index-arity`). **The argument count decides** — two arguments read, three write (`undefined` included). On a readonly proxy (`createState("readonly", …)`) a write throws `This state is readonly.` (`#8`), and so does `$setAll` |
-| `this.$postUpdate(path)` | Manually emit an update notification (reaches keyed-selection rows too). A `*` in the path is the current row's index, as in a getter: from a row's handler `$postUpdate("rows.*.cells.*.text")` announces that row only — name every row with explicit indexes. A path that resolves nowhere updates nothing (`[wcs/post-update-path-missing]` since 4.4) |
+| `this.$postUpdate(path)` | Manually emit an update notification (reaches keyed-selection rows too). A `*` in the path is the current row's index, as in a getter: from a row's handler `$postUpdate("rows.*.cells.*.text")` announces that row only — name every row with explicit indexes. In 5.0 the `*` is every row, and 4.34 warns when the path has one (`[wcs/v5-migration]`): write the index for one row and `$postUpdate("rows")` for all, which mean the same on both (§17). A path that resolves nowhere updates nothing (`[wcs/post-update-path-missing]` since 4.4) |
 | `this.$dependOn(path)` / `this.$untracked(fn)` | Manually register / suppress dependencies |
 | `this.$eq(path, key)` / `this.$eqPath(path, keyPath)` / `this.$eqIndex(path, level?)` | Keyed subscription — "is `path` equal to this row's key?" without a dependency on `path` from every row. See below |
 | `this.$stateElement` | IStateElement access |
@@ -1131,6 +1133,35 @@ Working demo: `examples/state-intersect-scroll/` (its feed).
 | `IStateElement.listPaths` / `getterPaths` / `setterPaths` / `nextVersion()` | removed | — |
 
 What a 3.x page shows that a 4.0 one does not: `[wcs/v4-migration]` console warnings (3.5, full entries only) and `wcs/v4-migration` / `wcs/name-alias` lint infos — each names the 4.0 form in the table above. Workarounds for 3.x bugs (`$postUpdate("mode")` after a mounted component's private-key write, keeping two `for:`s mounted and toggling `hidden`, `this.items.with(…)` instead of an index write on an unrendered list, a wrapper element only to make a top-level route template render) still work in 4.0 and can be dropped.
+
+## 17. What 5.0 changes — announced by 4.34
+
+5.0 adds no feature and does not rewrite the engine: it changes the defaults authors fall into. Since 4.34 a page that does one of these things is told **once per kind and subject** in the console, as `[wcs/v5-migration]` — what happened, what 5.0 does, what to write for both — and the text ends with its section of `docs/migration-v5.md` (wcstack repo; a draft, some rows are marked not final there). The notices come from the `v5-migration` add-on: in `@wcstack/state`, `/auto` and `wcstack/auto`; a `/core` page installs `@wcstack/state/features/v5-migration`. The lint reports what the markup and the scripts show as `wcs/v5-migration` (info), and ten of its rules now end with what 5.0 does. Nothing a page does changes in 4.34.
+
+**Write the right column today**: each form is valid on 4.x and means the same on 5.0.
+
+| 5.0 | On 4.x (told at run time unless marked) | Write for both |
+|---|---|---|
+| Rows are matched by `id`: a row whose item has the `id` of an old row keeps its DOM (plain objects, unique ids; no option turns it off) | A list assigned other objects with the same ids makes every row again | `$listKeys: { items: "id" }` on a list that is **assigned**. A getter that returns new objects has no form for both (not told): its rows are made again on 4.x and kept on 5.0. A row that must start over gets a new `id` |
+| `<wcs-storage>`'s stored value wins the first sync; a key that is not stored leaves the seed | Without `#init=element` the seed is saved over the stored value; with it, an empty key puts `null` over a seed | `value#init=element: slot`, the slot seeded `null`, the default where it is read (`this.slot ?? []`). An accessor pair whose setter leaves `null` out is already the same on both (not told) |
+| An element wins the first sync of its `trigger` | A slot that is true when the page is bound runs the element at once | Seed `false`; write `true` where the run should start |
+| `onsubmit:` prevents the submission of a form with neither `action` nor `method` | The browser sends the form: a reload, or the fields in the URL (told again on the next load of the tab) | `onsubmit#prevent:`. A form the browser should send gets `method` or `action` |
+| A `*` in `$postUpdate` is every row | It is the caller's row; outside a row nothing is updated | One row: its index (`"rows." + i + ".label"`). Every row: `$postUpdate("rows")` |
+| A two-way `value:` on `<input type="number">` writes a number, `null` when empty | It writes a string over the number | `valueAsNumber:`, or `value\|number:` |
+| A `javascript:` URL is not written to a bound `href` / `src`; `attr.on*:` is refused | Both are written as they are | Bind the event (`onclick:`), or give a real URL |
+| A `semantics: "handle"` output (a live `MediaStream`) is not bound to a path | It is, and no snapshot or DevTools can carry it | Hand it element to element (`eventToken` → `$command.attachStream`) |
+| A binding's failure reaches `reportError()` even with `$errorCallback` | The callback gets it and nothing else does | Call `reportError(error)` in the callback now; take the line out in 5.0 |
+| `$behavior`'s `sameValueGuard` and `enableDirectionalInitialSync` are removed (always on) | A state can set them to `false` | Do not set them |
+| `undefined` after a value is written to an element's input | The write is skipped (`[wcs/input-undefined]`) | `null` to clear an input |
+| `on*:` listens on its element; delegation is asked for with `on…#delegate:` | Bubbling events are delegated to the root (told when a handler that reads `currentTarget` throws: `[wcs/delegated-current-target]`) | `on…#direct:` where the handler needs its element, `event.target.closest(…)` elsewhere — never `currentTarget` as the root |
+| The router derives no basename | It derives one from the URL the page was opened at (`[wcs/base-href-missing]`) | `<base href="/app/">` |
+| `<wcs-storage>` takes its key as `storage-key` only | `key` works and warns once | `storage-key="…"`, `storageKey:` in a binding |
+| An element's inputs are applied before its `trigger:` / `radio:`; a command emitted in an update arrives after that update's bindings | Bindings apply in the order written; a command calls at once (lint only) | Inputs first, `trigger:` / `radio:` last; give the data to the command (`emit(url)`) |
+| `on…: $command.x` emits with no arguments | It emits `(event, ...indexes)` (lint only) | Emit from a method, with the data the command takes |
+
+- **What the notices do not see**: the bindings of an element inside a `for:` or an `if:` (a `<wcs-storage>` in a branch), a getter's list, a path with a setter. The table still applies there.
+- **A test that holds the console quiet will see them** — that is how they are meant to be found. Fix the page; do not filter the line out.
+- A page pinned at 4.33 or below hears none of this (`versions.md`): read the table by eye.
 
 ## Pitfall Checklist
 
