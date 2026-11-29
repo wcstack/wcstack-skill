@@ -22,11 +22,13 @@ What 4.0 changed from 3.x — write the 4.0 form even if you remember the 3.x on
 - **Removed:** `$scan`, the names 3.2 renamed (`uc`, `inc`, `$trackDependency`, `$streams`, …), the `substr` filter, the `@state` selector, and the `bootstrapState()` options `debug` / `commentTextPrefix` / `enablePropagationContext`.
 - **A failed `<wcs-state>` reports once (`#49` / `#50`) and rejects `connectedCallbackPromise`** — in 4.0 a page-level markup error stops the whole `<wcs-state>`.
 
+**5.0 is announced (4.34).** It changes defaults, not the engine: rows matched by `id`, a stored value that wins the first sync, `onsubmit:` that prevents the submission, handlers that listen on their own element, `storage-key` only. A page that does something 5.0 changes is told once in the console, as `[wcs/v5-migration]` (the lint: `wcs/v5-migration`, an info), and the text ends with its section of `docs/migration-v5.md` in the wcstack repo. **Write the form that works on both** — the forms this skill gives are those: `storage-key=`, `value#init=element:` over a `null` seed, `onsubmit#prevent:`, `$listKeys` on a list that is refetched, a `trigger` slot seeded `false`, `valueAsNumber:` on a number input, `on*#direct:` where the handler needs its element. The whole list: `references/state-binding.md` §17.
+
 **This file holds the workflow, the invariants and the most frequent failures.** The exact syntax is in references/ next to this file — read the matching one before each phase:
 
 | File | Read before |
 |---|---|
-| `references/state-binding.md` | writing `<wcs-state>` / `data-wcs` / filters / events / tokens / `$watch` / `$listKeys` / `$eq*` / `$recursion` / components / CSP, SRI and split entries — and its pitfall checklist at the end |
+| `references/state-binding.md` | writing `<wcs-state>` / `data-wcs` / filters / events / tokens / `$watch` / `$listKeys` / `$eq*` / `$recursion` / components / CSP, SRI and split entries — what 5.0 changes (§17), and its pitfall checklist at the end |
 | `references/router-and-scaffold.md` | SPA routing, layouts, guards, `<wcs-link>`, the autoloader, the index.html skeleton and the server fallback |
 | `references/io-node-catalog.md` | wiring I/O nodes (52 `wcs-*` tags) or writing a signals app |
 | `references/forms.md` | a page that is mostly a form: IME input, fields that format, autofill, reset, rows of inputs, form controls of your own |
@@ -110,6 +112,7 @@ npx @wcstack/lint --errors-only index.html   # the final gate
 - Pass every HTML file and `wcstack.manifest.json` sidecar; `<wcs-state src>` files are read automatically. Files listed under `not read:` / `nothing to check:` are not verified — a framework app is checked in the browser.
 - Each diagnostic names its `wcs/<code>`, a `source:line:col` range and the fix. A warning can be a real defect (`wcs/binding-path-missing` is a column left empty).
 - **Runtime messages carry the same `[wcs/<code>]`**: run the lint and fix every instance, not just the one that threw. The console's checks under-approximate — no warning proves nothing.
+- **`[wcs/v5-migration]` in the console and `wcs/v5-migration` in the lint are findings too** (4.34): the page does something 5.0 changes. Write the form the text gives — it works on 4.x and on 5.0 — and do not leave the page to be fixed at the upgrade.
 - With a TypeScript state and its generated `stateSchema`, run `npx wcs-schema check <state.ts>` before the lint: the schema wins over the script, so a stale one checks the HTML against the old names.
 - If the lint cannot run (offline, no npx), say so explicitly.
 - Installed as a Claude Code plugin, the skill runs the lint on each wcstack page you write and hands you its findings: act on them as above (fix errors; fix or explain each warning).
@@ -186,6 +189,7 @@ Run the lint first (§5); then check the page against this table. Each reference
 | `@wcstack/state/auto` before an I/O package's `/auto` | A `$command.x.emit()` in the load window reaches no one and is dropped | Every I/O `/auto` first, state last; `<wcs-defined>`'s `pending` where the order is not yours |
 | An SPA without `<base href>`; `<wcs-outlet>` away from its `<wcs-router>` | Deep links break; the router makes its own outlet and pages render above the header | `<base href="/">` in `<head>`; the outlet right after the router |
 | `<wcs-storage>` `value` bound without `#init=element` | The seed is saved over the stored value on every load — data loss (lint error) | `value#init=element: slot`, seeded `null`; a stored list is drawn through a getter, `get rows() { return this.slot ?? []; }` and `for: rows` (`for:` needs an array; a write to `slot.3.x` reaches the getter's rows) |
+| `<wcs-storage key="…">` (and `key:` bound on it) | Works on 4.x, warns once since 4.34 (`[wcs/v5-migration]`); 5.0 takes no `key` — and in JSX or a Vue template `key=` never reached the element | `storage-key="…"`, `storageKey:` in a binding |
 | An I/O node with no failure output bound; `wcs-fetch:response` read as success | A refused or failed request does nothing visible; the response event fires on HTTP errors too | Bind `errorInfo` and show it; check `event.detail.status` |
 | `url` / `body` written and `command.fetch:` emitted in one handler | The request carries the values from **before** the change | `this.$command.load.emit(url)`, or write the inputs and fire `trigger` |
 | Waiting for the same value again (a `$watch` on `status` to see a second `DELETE` finish) | The same-value guard skips it — nothing fires | `eventToken.value` + `$on` (every response), or `loading` going `true` → `false` |
