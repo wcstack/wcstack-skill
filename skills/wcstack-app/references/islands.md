@@ -1,14 +1,15 @@
 # wcstack on a page it does not own — islands and widgets
 
-Sources: `docs/islands.md` (+ `.ja.md`), `packages/state/README.md` "Inserting markup yourself" and "Mounting Additional State", `docs/binder-protocol-design.md` §10, `docs/scoped-custom-element-registries.md`, `packages/state/src/features/release.ts`, `packages/state/src/features/diagnostics.ts`, and the `community-hall` seam app in `docs/seam-apps.md` (a CMS site with htmx 2, five islands, a widget on a Turbo site that runs wcstack 4.17). All verified against the actual files at v4.34.0; the htmx and Turbo frame snippets below were run in Chromium.
+Sources: `docs/islands.md` (+ `.ja.md`), `packages/state/README.md` "Inserting markup yourself" and "Mounting Additional State", `docs/binder-protocol-design.md` §10, `docs/scoped-custom-element-registries.md`, `packages/state/src/features/release.ts`, `packages/state/src/features/diagnostics.ts`, and the `community-hall` seam app in `docs/seam-apps.md` (a CMS site with htmx 2, five islands, a widget on a Turbo site that runs wcstack 4.17). All verified against the actual files at v4.35.0; the htmx and Turbo frame snippets below were run in Chromium.
 
 Read this before adding wcstack to a server-rendered site whose pages come from another template language and are swapped by htmx or Turbo, or before writing a widget that other sites paste into their pages. Everything else in this skill still applies inside the island.
 
 ## 1. Where the root goes
 
 - **One root `<wcs-state>` per page, inside the body the navigator swaps** (htmx's `hx-boost`, Turbo Drive). The old root leaves with the old body; the new page's root binds the new page. Every island of the page is a key of that one state (`booking.*`, `filter.*`) — separate roots on one document collide (`[wcs/second-root]`, `#47`, the winner depends on load timing).
-- **Never keep the root across a swap** (`hx-preserve`): the old root stays bound to the old page and the new page's markup is never walked.
-- **What the server knows about the page** reaches the state as data: a `<script type="application/json" id="page-seed">` read in `$connectedCallback`, or a volume with `json=`.
+- **Never keep the root across a swap** (`hx-preserve`, `data-turbo-permanent`): the old root stays bound to the old page and the new page's markup is never walked. Nor the root's bindings: in a kept part they stay wired to the old page's state, and what is typed there never reaches the new one. An island that should outlive the page keeps its own root `<wcs-state>` in the kept element's shadow root.
+- **What the server knows about the page** reaches the state as data. A seed volume puts it in the tree before the page is bound: `<script type="application/json" id="init">…</script>` then `<wcs-state mount="user" state="init"></wcs-state>`, then the root — in that order, with the root declaring no `user` of its own. Write the JSON with the framework's JSON-script helper (Django `json_script`, Jinja `|tojson`, Laravel `@json($user)` with one variable): a `<` in it has to be `\u003c`, or a `</script>` or `<!--<script>` in a value swallows the page without a word. To let the root own the shape (defaults, the lint), declare the keys and read the script in `$connectedCallback`. `docs/islands.md` "Passing the server's values".
+- **One volume per path, for as long as the root lives** — there is no unmount. Where only a part of the page is replaced and the root stays (a Turbo frame, `hx-get` into a region), a fragment that brings the same seed volume again is refused (`will not graft: another volume already holds "detail"`) and its bindings draw the old data: write the fragment's seed to the root's path and take its volume out before handing the markup over (`docs/islands.md` has `rootHas()` / `takeSeed()` to copy).
 - **A state module loaded with `src=`** is fine on every page since 4.20: each `<wcs-state>` naming it gets its own evaluation. On a page pinned to 4.19 or earlier, they shared one object — build the state inline from a factory instead.
 - **The server's template language uses `{{ }}` too:** declare `$behavior: { enableMustache: false }` and write bindings as `data-wcs` and comment bindings (`<!--@@: total|locale-->`). Never put wcstack's `{{ }}` inside such a template — the server renders it first. The lint follows the declaration since 4.20.
 
@@ -61,8 +62,8 @@ htmx's history snapshot and Turbo's snapshot cache restore a page **as drawn**: 
 A page defines `<wcs-state>` once: the first copy of `@wcstack/state` it evaluates defines it, a second copy does nothing (`[wcs/package-twice]`). A widget that loads `/auto` on a page that runs wcstack therefore runs on the page's copy, of whatever version. Give the widget a shadow root with a scoped registry and define wcstack's tags into it — every package's `bootstrapXxx(config, registry)` takes the registry:
 
 ```js
-import { bootstrapState } from "https://esm.run/@wcstack/state@4.34.0";
-import { bootstrapSse } from "https://esm.run/@wcstack/sse@4.34.0";
+import { bootstrapState } from "https://esm.run/@wcstack/state@4.35.0";
+import { bootstrapSse } from "https://esm.run/@wcstack/sse@4.35.0";
 
 let registry = null;
 function widgetRegistry() {
