@@ -18,7 +18,7 @@ skills/wcstack-app/
     │                                 #   split entries, 4.x and 3.x code, the pitfall checklist
     ├── router-and-scaffold.md        # SPA routing, layouts, guards, autoloader,
     │                                 #   index.html skeleton + SPA server fallback
-    ├── io-node-catalog.md            # wcBindable catalog of 52 wcs-* tags
+    ├── io-node-catalog.md            # wcBindable catalog of 53 wcs-* tags
     │                                 #   + signals quick reference
     ├── forms.md                      # a page that is mostly a form: the IME, fields that
     │                                 #   format, autofill, reset, rows, own form controls
