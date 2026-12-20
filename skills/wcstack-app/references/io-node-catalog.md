@@ -231,7 +231,7 @@ One tag, one query — compose several elements for several queries. The first `
 <button data-wcs="onclick: onShare">Share</button>
 <!-- state side: $commandTokens: ["copy"], onShare() { this.$command.copy.emit(this.message); } -->
 ```
-Read with `command.readText: $command.paste; text: pasted`; monitor with the `monitor` attribute + `eventToken.pasted: ...`.
+Read with `command.readText: $command.paste; ...: clip`, then `textContent: clip.text` (`disabled: clip.loading` on the button); monitor with the `monitor` attribute + `eventToken.pasted: ...`. **Never `text: pasted`**: `text:` is `textContent:` on every element, `<wcs-clipboard>` declares no `textContent`, and the page fails to initialize (`[wcs/tag-member-unknown]`) — the clipboard README showed that form up to 4.34. A member named `text` is reached through a spread on 4.x.
 
 **notification** — command-token (display) and event-token (click) coexist on one tag:
 ```html
