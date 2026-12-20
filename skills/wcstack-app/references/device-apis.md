@@ -11,7 +11,7 @@ Fullscreen, Picture-in-Picture, the pointer lock, the share sheet, the pickers a
 - Emit in the tap's handler, before anything is awaited. `onclick: $command.x` and a state method that emits synchronously are both inside the event.
 - Do not emit from a `$watch`, when a response arrives, or after an `await`. Prepare what the command needs beforehand (make the picture when the card is shown, not in the tap) and disable the button until it is ready.
 - A command for an element the same update renders has nothing to act on yet (a `<wcs-fullscreen>` whose `target` is in an `if:` the handler just opened): emit after the render.
-- **A command that takes data is emitted from a state method.** `onclick: $command.share` passes the event as the data: `share(event)`, `select(event)`, `lock(event)` end in the browser's `TypeError`, `<wcs-credential>`'s `get(event)` resolves `null` without a word (lint `wcs/command-event-argument`, 4.25). Commands with no data — `requestFullscreen`, `start`, `open` — and `<wcs-fetch>`'s `fetch`, `<wcs-ws>`'s `close`, `<wcs-idle>`'s `start` (4.25) can be wired straight.
+- **A command that takes data is emitted from a state method.** `onclick: $command.share` emits with no arguments, so `share()`, `select()`, `lock()` and `<wcs-credential>`'s `get()` run with no data. Commands with no data — `requestFullscreen`, `start`, `open`, `<wcs-fetch>`'s `fetch`, `<wcs-ws>`'s `close`, `<wcs-idle>`'s `start` — can be wired straight.
 
 ```js
 $commandTokens: ["share"],

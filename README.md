@@ -12,13 +12,13 @@ skills/wcstack-app/
 │                                     #   frequent failures
 └── references/
     ├── state-binding.md              # Full data-wcs syntax, comment bindings, filters,
-    │                                 #   delegated events + #direct, command-/event-tokens,
+    │                                 #   events and #delegate, command-/event-tokens,
     │                                 #   $behavior, $watch, spread rules, $recursion / **,
     │                                 #   accumulation over time, keyed selection ($eq*),
-    │                                 #   split entries, 3.x code, the pitfall checklist
+    │                                 #   split entries, 4.x and 3.x code, the pitfall checklist
     ├── router-and-scaffold.md        # SPA routing, layouts, guards, autoloader,
     │                                 #   index.html skeleton + SPA server fallback
-    ├── io-node-catalog.md            # wcBindable catalog of 52 wcs-* tags
+    ├── io-node-catalog.md            # wcBindable catalog of 53 wcs-* tags
     │                                 #   + signals quick reference
     ├── forms.md                      # a page that is mostly a form: the IME, fields that
     │                                 #   format, autofill, reset, rows, own form controls
@@ -31,13 +31,13 @@ skills/wcstack-app/
     ├── frameworks.md                 # wcs-* elements in a React / Vue / Svelte / Solid app
     ├── verification.md               # the lint in depth, wcs-schema / wcs-tsc, console
     │                                 #   messages, DevTools, headless tests, SSR
-    └── versions.md                   # a page pinned to an older 4.x release
+    └── versions.md                   # a page pinned to a 4.x release
 ```
 
 The skill uses progressive disclosure: `SKILL.md` stays small — the workflow, the invariants and the most frequent failures, about 20 KB — and the references load only when the matching phase is reached. Keep it that way when adding to the skill:
 
 - New knowledge goes into the reference of its area (a failure into that reference's pitfalls), not into `SKILL.md`. `SKILL.md` names a failure only if authors of most apps meet it.
-- The skill describes one release, the one in its stamp. Write a behaviour as it is in that release, with no "since 4.x" / "up to 4.x" notes; what a page pinned to an older 4.x release does differently goes in `references/versions.md`.
+- The skill describes one release, the one in its stamp. Write a behaviour as it is in that release, with no "since 4.x" / "up to 4.x" notes; what a page pinned to an older release (4.x) does differently goes in `references/versions.md`.
 
 ## Install
 

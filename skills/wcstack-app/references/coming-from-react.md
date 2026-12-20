@@ -23,9 +23,9 @@ Read this when the author knows React, or when a React app is being moved to wcs
    user comes back — and while record 51 loads, record 50 is still in the state. What a page should forget, it resets
    when it is entered or left: a `$watch` on the router's `routeName` (bound from `<wcs-router>`) is the place.
 4. **A list's rows are its objects; there is no `key`.** Reorder or filter by assigning a new array of the same
-   objects and the rows move with them. A row whose object is *replaced* is a new row (and loses the focus): keep the
-   object, or declare `$listKeys` so that refetched data keeps its rows. Mutating in place (`push`, `sort`,
-   `this.report.status = v`, `Set.add`) is not seen: assign.
+   objects and the rows move with them. A row whose object is *replaced* is a new row (and loses the focus) — unless
+   the objects have unique `id`s: refetched data then keeps its rows. For another key field, declare `$listKeys`.
+   Mutating in place (`push`, `sort`, `this.report.status = v`, `Set.add`) is not seen: assign.
 5. **Form controls and a part's inputs are two-way.** `value: form.title` writes back; that is the controlled
    input, without the handler. Where the state must not follow the element — a select that shows the URL — write
    `value#ro:` and handle the event. A part's bindable member is two-way as well: `#ro` makes it a prop.
@@ -53,7 +53,7 @@ Read this when the author knows React, or when a React app is being moved to wcs
 | `useContext` | Read the top-level key by its path — there is no provider. A part does not read the page's state: hand it the value | a different shape |
 | Fetching in an effect, with abort | `<wcs-fetch manual>`, a `$watch` on the url getter that emits its command; its `value` is the last response, so check that it is the one the page shows | a different shape |
 | A debounced value | `<wcs-debounce wait="300" data-wcs="source: text; value: textSettled">` | direct |
-| `localStorage` + the `storage` event | `<wcs-storage storage-key="…" data-wcs="value#init=element: theme">` (a string is stored as it is, not as JSON) | direct |
+| `localStorage` + the `storage` event | `<wcs-storage storage-key="…" data-wcs="value: theme">` — the stored value wins the first sync, and `theme`'s seed is the default (a string is stored as it is, not as JSON) | direct |
 | The document title | `<wcs-head><title>…</title></wcs-head>` in the route | direct |
 | An event stream | `<wcs-sse url="…" events="report" data-wcs="eventToken.message: onReport">` | direct |
 | Routes, `useParams`, `useLocation`, `useSearchParams`, `useNavigate` | `<wcs-router>` with `params:` / `path:` / `searchParams:` bound into the state; write `navigateUrl` (push) or `replaceUrl` (replace) | direct |
@@ -61,7 +61,7 @@ Read this when the author knows React, or when a React app is being moved to wcs
 | `<Navigate replace>` | A guard that returns the path | a different shape |
 | `useBlocker` + your own dialog | `leaveHold: dirty` on `<wcs-router>` (4.32): it holds the navigation, `leaving` names where to, and your dialog answers with the router's `proceed()` / `stay()` (`router-and-scaffold.md`). `leaveConfirm` asks with the browser's `confirm()` — keep it for a reload or a link out of the app | none |
 | `React.lazy` | The autoloader loads a part when its tag first appears; code is `import()`ed in a method and a state flag gates what reads it | a different shape |
-| An error boundary | `$errorCallback(error, info)` on the state: it hears a binding that failed, and the page shows its own fallback (`if: pageOk`). It is per state — a part has its own | a different shape |
+| An error boundary | `$errorCallback(error, info)` on the state: it hears a binding that failed (which also reaches `reportError()`), and the page shows its own fallback (`if: pageOk`). It is per state — a part has its own | a different shape |
 | A portal | Write the dialog and the toasts at the end of `<body>`, outside the router: nothing needs moving. Bound markup must be inside `<body>` | a different shape |
 | `flushSync`, a ref right after `setState` | A write is drawn in a microtask: look the element up in a `$watch` of what made it appear | none |
 | `className={cx(…)}` | `class.NAME: flag` per class, or `attr.class:` with a getter | a different shape |
