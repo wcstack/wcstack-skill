@@ -49,12 +49,13 @@ export default {
 
 ## 3. Rows
 
-- Keep the row objects: `items.concat(page)`. A list rebuilt as copies rebuilds every row in the document (focus lost, images decoded again).
+- Keep the row objects: `items.concat(page)`. A list rebuilt as copies is matched by `id` when every row has one no other has — the rows stay, each takes its new object and fires its row watches; without such ids every row is rebuilt (focus lost, images decoded again).
 - Write one row: `this.$update("items.*.fav", [index], (v) => !v)`.
 - A flag per row, not a search per row: keep `fav` on the row (set when the page arrives, from a `Set`) instead of `this.favorites.some(…)` in a row getter. `$eq` is for one selected value; it has no set form.
 - Images: native `loading="lazy"`, and the card in the photo's shape (`aspect-ratio`) so nothing moves.
 - A per-row `<wcs-intersect>` only for what needs it ("seen"); `threshold="1"` never reports a card taller than the root — use `0.5`.
-- A ★ on a card that is a link: the button beside the link, in one wrapper. Handlers are delegated: use the index the handler receives, not `event.currentTarget`.
+- A ★ on a card that is a link: the button beside the link, in one wrapper.
+- A handler in every row of a long list: `on…#delegate:` — one listener on the root instead of one per element (building 1,000 rows with two handlers each is 12–20 % slower without it). There `event.currentTarget` is the root: use the index the handler receives.
 
 ## 4. A window of rows
 

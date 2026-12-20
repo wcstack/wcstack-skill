@@ -12,12 +12,12 @@ In `/auto`, `.` and the `wcstack/auto` bundle; a split page installs `@wcstack/s
 - **A value with no `input` event reaches state**: on `change` (an autofill that fires `change` alone), and for each field of a form before its `submit` handlers run (a value put in silently).
 - **After a reset** (`<button type="reset">`, `form.reset()`) each bound control writes its reset value to state and is written from state again.
 - **Before state binds the form** (the router drew it while the root state loads), nothing is lost and nothing is sent:
-  - the browser never sends a form whose submit is prevented (`onsubmit#prevent`) — write `#prevent` on every form the page handles itself: 5.0 prevents by default for a form with neither `action` nor `method`, and 4.34 says so when a form was sent because nothing prevented it (`[wcs/v5-migration]`, also on the next load of the tab);
+  - the browser never sends a form whose submit state prevents — `onsubmit:` on a form with neither `action` nor `method` (nor `formaction` / `formmethod` on its button), or `onsubmit#prevent:` on any form;
   - a submit made then is made again once the form is bound, with the button pressed;
   - what the user typed is given back and told to state.
 
   Disable the submit button while sending (`disabled: sending`), or a click before binding and another after it send twice. Not covered: a form in a shadow root, and a server-rendered form before any script runs — give that one a `method` and an `action` of its own.
-- These are told to state by an `input` (and `change`) event that does not bubble, dispatched on the control: a delegated `oninput:` handler does not run for them.
+- These are told to state by an `input` (and `change`) event that does not bubble, dispatched on the control: an `oninput:` on the control itself runs for them, one on an ancestor or an `oninput#delegate:` does not.
 
 ## 2. Text composed with an IME
 
@@ -75,7 +75,7 @@ typePhone(e) {
 ```
 
 - **An input filter converts on the way in only** (`value|trim: name`): state gets the trimmed text, the field stays as typed.
-- **Numbers**: an element's `value` is a string — `count + 1` is `"51"`. `valueAsNumber: count` (number, range, date and time types) or `value|number: count` (`|int`, `|float`). Lint `wcs/number-written-as-string`. An emptied `valueAsNumber:` field gives `NaN`; `value|number:` gives `0`. In 5.0 a two-way `value:` on `<input type="number">` writes a number itself (`null` when empty); 4.34 warns when such a field wrote a string over a number (`[wcs/v5-migration]`). `valueAsNumber:` is the same on both.
+- **Numbers**: a two-way `value:` on `<input type="number">` writes a number, and `null` while the field holds none (empty, or `-` / `1e` being typed); input filters receive the number, and `1.0` being typed stays `1.0`. Every other control's `value` is a string — `count + 1` is `"51"`: `valueAsNumber: count` (number, range, date and time types) or `value|number: count` (`|int`, `|float`). Lint `wcs/number-written-as-string` (not for a number input). An emptied `valueAsNumber:` field gives `NaN`; `value|number:` gives `0`.
 
 ## 4. Values the user did not type
 
@@ -88,9 +88,9 @@ typePhone(e) {
 
 - **Reorder the objects** (`this.rows = [b, a, ...rest]`, the same objects): focus, an open `<details>`, a chosen file and a composition travel with the row (Chromium 133+, Firefox 144+; Safari re-inserts the row and the field loses the focus — `element.focus()` after).
 - **Never exchange the values between rows**: what the elements hold stays at the position.
-- **A list rebuilt from JSON needs `$listKeys`**, or every row is re-created.
+- **A list rebuilt from JSON keeps its rows when its objects have unique `id`s**; keyed by another field it needs `$listKeys`, or every row is re-created.
 - **A row's radios need a name per row**: `attr.name: .sexGroup` with `get "runners.*.sexGroup"() { return "sex-" + this[".id"]; }`. A literal `name` makes one group of all the rows (lint `wcs/radio-name-shared`).
-- **A radio's value comes before `radio:`**: write `attr.value: .value; radio: theme` (or `value: .; radio: …`). Bindings are applied in the order written, and `radio:` compares the element's `value` when it is applied: `radio: theme; attr.value: .value` compares the browser's `"on"`, no radio is checked at the first render, and the runtime says nothing (a later write of the state checks the right one, which hides it). The lint tells it since 4.29: `wcs/radio-before-value` (warning). `checkbox:` does the same.
+- **`radio:` compares the radio's value**: give it one — `attr.value: .value; radio: theme` (or `value: .; radio: …`). An element's `radio:` / `checkbox:` is applied after its other bindings, so either order in `data-wcs` works.
 - **Keep a server's errors by the row's id** (`errorsById[runner.id]`), not by index.
 - **`<wcs-upload>` / `<wcs-fetch>` in a row that moves**: since 4.23 the request goes on where the browser moves the row with `moveBefore()` (Chromium, Firefox). In Safari the row is taken out and put back and the request is aborted: do not reorder while a row's request is in flight, or keep the I/O elements in a list that does not move.
 
@@ -142,9 +142,9 @@ class MidoriStepper extends HTMLElement {
 send(e) {
   e.preventDefault();
   this.payload = { ...this.entry };      // a new object each time
-  this.sending = true;                   // after body: bindings apply in the order written
+  this.sending = true;                   // trigger is applied after the element's inputs
 }
 ```
 
-- **`body` before `trigger`**, in the `data-wcs` and in the method. A `command.fetch:` runs at once, before the bindings of the same update: its request carries the body the element had before.
+- **`body` before `trigger` in the method.** In `data-wcs` the order does not matter: `trigger` is applied after the element's inputs. A `command.fetch:` emitted after `this.payload = …` carries the new body (the emit applies the update's writes for the element first); one emitted before the write does not.
 - **A body is sent once.** Writing the same string again is no change, so a retry goes out with no body — write a new object each time. Since 4.23 `<wcs-fetch>` warns (`[wcs/fetch-body-gone]`).
