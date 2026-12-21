@@ -305,7 +305,7 @@ Bind only the numeric params (§1.1) — writing a structural attribute from sta
 
 ```html
 <script type="importmap">
-{ "imports": { "@wcstack/signals/dom": "https://esm.run/@wcstack/signals/dom" } }
+{ "imports": { "@wcstack/signals/dom": "https://esm.run/@wcstack/signals@4.35.0/dom" } }
 </script>
 <!-- pinned: the version goes before the sub-path — https://esm.run/@wcstack/signals@4.35.0/dom -->
 <script type="module">
@@ -402,7 +402,7 @@ fetcher.el;                                   // the created element (connected)
 fetcher.unmount();                            // dispose() + remove the element (idempotent)
 ```
 
-On a buildless page the side-effect import is what carries the ordering guarantee, so it has to be a real `import` inside the module — add `"@wcstack/fetch/auto": "https://esm.run/@wcstack/fetch/auto"` to the import map (or import the full URL directly). A `<script src=".../auto">` tag in `<head>` also works because module scripts execute in document order, but then the guarantee lives in the HTML rather than in the module graph.
+On a buildless page the side-effect import is what carries the ordering guarantee, so it has to be a real `import` inside the module — add `"@wcstack/fetch/auto": "https://esm.run/@wcstack/fetch@4.35.0/auto"` to the import map (or import the full URL directly). A `<script src=".../auto">` tag in `<head>` also works because module scripts execute in document order, but then the guarantee lives in the HTML rather than in the module graph.
 
 Signature: `mountNode(tagName, { attrs?, parent?, descriptor? })` → `BoundNode & { el, unmount() }`. The internal order **is** the contract: create → set `attrs` → `bindNode` → connect. Attributes land before `connectedCallback` (shells read their config there) and the adapter subscribes before connect, so an event fired from `connectedCallback` cannot be missed. `attrs` follow HTML boolean semantics (`true` → empty attribute, `false` → omitted, everything else stringified); `parent` defaults to `document.body`; the tag name is lower-cased for you. An undefined tag throws a descriptive error immediately instead of hanging. Like `bindNode` it is not tied to a reactive owner — tear down explicitly, or compose `onCleanup(() => m.unmount())`. On a `MountedNode`, **`dispose()` is an alias of `unmount()`** (it owns the element's lifecycle, so the familiar verb never leaves a connected element with live I/O behind).
 

@@ -6,7 +6,7 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 
 ```html
 <!-- Auto-initialization (the one-liner used in all real examples) -->
-<script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@4.35.0/auto"></script>
 ```
 
 ```html
@@ -666,8 +666,8 @@ export default {
 ### state ↔ wcs-fetch working example (skeleton of the users-crud example)
 
 ```html
-<script type="module" src="https://esm.run/@wcstack/fetch/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/fetch@4.35.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@4.35.0/auto"></script>
 
 <wcs-state>
   <script type="module">
@@ -708,7 +708,7 @@ export default {
 
 ## 10. `$watch` — headless change subscription
 
-`$renderedCallback` is binding-driven: a value nothing renders is invisible to it. **`$watch` fires on state changes whether or not the path has a DOM binding.** Watches start after `$connectedCallback` (a write before then fires nothing), but since 4.1 **a value an element already held when its binding attached** — an open `<wcs-sse>`'s `connected`, the router's first `typedParams` — fires the watch once when they start (`prev` = the seed): before, it fired or not depending on load speed. Since 4.2 a watch on a root getter that reads such a path (`get loggedIn()` over a `<wcs-storage>`'s saved session) fires once too, with `prev` `undefined`.
+`$renderedCallback` is binding-driven: a value nothing renders is invisible to it. **`$watch` fires on state changes whether or not the path has a DOM binding.** Watches start after `$connectedCallback` (a write before then fires nothing), but since 4.1 **a value an element already held when its binding attached** — an open `<wcs-sse>`'s `connected`, the router's first `typedParams` — fires the watch once when they start (`prev` = the seed): before, it fired or not depending on load speed. Since 4.2 a watch on a root getter that reads such a path (`get loggedIn()` over a `<wcs-storage>`'s saved session) fires once too, with `prev` `undefined`. Since 5.0 so does a watch on a path under it — `"routeParams.id"` under the router's first `typedParams` — so a deep link selects its node (up to 4.35 it did not; read the param yourself once the data has arrived to cover both).
 
 ```javascript
 export default {
@@ -1002,12 +1002,12 @@ The declaration is what gives `**` a meaning at all — with no `$recursion`, `*
 | Where `**` appears | What it means |
 |---|---|
 | A getter key — `get "nodes.**.total"()` | Bound to the depth being evaluated |
-| A path read inside that getter — `this["nodes.**.value"]` | Bound to the same depth |
+| A path read inside that getter — `this["nodes.**.value"]`, and the path of `$eq(path, key)` / `$eqPath(path, keyPath)` | Bound to the same depth |
 | `$getAll(path)`, indexes **omitted** | Bound to that depth; only the wildcards *after* `**` expand |
 | `$getAll(path, [])`, **explicit** | **Union of every depth** — depth-first, pre-order, ascending index |
 | `$getAll(path, [i, …])` | Refused: a prefix cannot say which depth it applies to (`wcs/recursion-getall-form`) |
 | `$setAll(path, [], value)` | Broadcast to every depth, same order |
-| `$resolve` / `$postUpdate` / `$dependOn`, `$watch` and `$listKeys` keys, `data-wcs` markup, direct assignment | Refused (`wcs/recursion-unsupported`) |
+| `$resolve` / `$postUpdate` / `$dependOn` / `$eqIndex`, the key path of `$eqPath`, `$watch` and `$listKeys` keys, `data-wcs` markup, direct assignment | Refused (`wcs/recursion-unsupported`). For a selected node, read the key and compare: `this.$eq("selectedId", this["nodes.**.id"])` |
 
 The **bound** forms need a depth to bind to, so they resolve only **inside** a recursive getter, an ordinary row getter under the anchor, or an event handler bound to such a row. Read `this["nodes.**.value"]` at the top level and you get `wcs/recursion-context`, not a guess. The depth comes from the **innermost evaluation frame only**: a plain getter that a recursive getter calls has no row of its own and gets `wcs/recursion-context` too — read `**` in the recursive getter and pass the value on. The **union** form needs no depth and can be read anywhere.
 
@@ -1077,6 +1077,10 @@ Two traps, both quiet:
 - **Build the shadow in `connectedCallback`, not the constructor.** Assigning `innerHTML` in the constructor upgrades the elements inside `<template>` on implementations that do not keep template content inert, and a self-referential element then recurses forever in its own constructor.
 
 Fixed depths need none of this: expanded paths are ordinary paths, so nested `for` templates bind `nodes.*.total` like anything else. Working demo: `packages/state/examples/recursive-tree/`.
+
+**How many nodes.** Each node is a component (a shadow root, its own `<wcs-state>`, its bindings): about 1.6 ms a node in desktop Chromium, linear — opening all 2,689 nodes of an organization took 4.2 s, four times that on a CPU four times slower, while the state's work was 13–60 ms (the `org-planner` seam app). Draw a node's children only while it is open (`if: open` around them); where a few hundred nodes can show at once (open all, a search that opens its hits), draw the visible nodes as **one flat list** — a getter that walks the tree into `{ id, depth, label, open }` rows of the nodes whose ancestors are open, one `for:`, indented by `depth` (1/20 of the time).
+
+**Two trees of one shape** (a plan beside the current organization): one anchor per state, and a union read covers every tree under it. Keep the second tree outside the recursion with what it shows precomputed, or put both under the anchor and filter the union by a field of each node.
 
 ### Not in this version (each is a diagnostic, never a reinterpretation)
 
@@ -1196,7 +1200,7 @@ What a 3.x page shows that a 4.0 one does not: `[wcs/v4-migration]` console warn
 | `@wcstack/server`, `lint`, `typescript` and `testing` declared no Node version | They declare Node 22 or later | Node 22+ for the server, CI and tests |
 | The `v5-migration` add-on (4.34–4.35) told what 5.0 would change | Removed: an import of `features/v5-migration` or `v5Migration` fails the module; the name in `features=` / `$features` is `[wcs/feature-unknown]` | Take it out; a full entry has nothing to take out |
 
-**New in 5.0**: `[wcs/volume-without-root]` (volumes and no root `<wcs-state>`, §2), `[wcs/shared-object-two-arrays]` (one object in two lists no getter connects, §4), the commands' `requires` declarations and the lint's `wcs/command-not-ready` (§9), the lint's `wcs/tag-definition-unread` (an element whose definition it could not read: its bindings are unchecked, `verification.md`) and `@wcstack/typescript`'s TypeScript 7.1 content mapper (experimental, `verification.md` §2).
+**New in 5.0**: `[wcs/volume-without-root]` (volumes and no root `<wcs-state>`, §2), `[wcs/shared-object-two-arrays]` (one object in two lists no getter connects, §4), `[wcs/duplicate-row-id]` (two items with the same `id`: the list is matched by reference, §4), the lint's `wcs/html-in-foreign-content` (an HTML element in an `<svg>` template, which the browser moves out), the commands' `requires` declarations and the lint's `wcs/command-not-ready` (§9), the lint's `wcs/tag-definition-unread` (an element whose definition it could not read: its bindings are unchecked, `verification.md`) and `@wcstack/typescript`'s TypeScript 7.1 content mapper (experimental, `verification.md` §2).
 
 **The lint follows**: `wcs/v5-migration`, `wcs/submit-without-prevent`, `wcs/command-event-argument`, `wcs/radio-before-value` and `wcs/base-href-missing` are gone; `wcs/storage-seed-clobber`, `wcs/storage-init-seed` and `wcs/trigger-seeded-truthy` speak only on a page that pins the state or the element's package to 4.x; `wcs/handle-bound-as-value` is an error; `wcs/delegated-current-target` speaks of `#delegate` handlers; `wcs/number-written-as-string` no longer reports a number input. Run the lint at the page's version.
 

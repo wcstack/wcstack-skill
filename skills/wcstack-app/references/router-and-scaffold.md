@@ -7,9 +7,9 @@ Sources: `packages/router/README.md` / `README.ja.md`, `packages/autoloader/READ
 ### CDN loading (one package per line, `/auto` entry)
 
 ```html
-<script type="module" src="https://esm.run/@wcstack/fetch/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/router/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/fetch@4.35.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/router@4.35.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@4.35.0/auto"></script>
 ```
 
 `/auto` is a zero-config bootstrap that only performs registration (it passes no options). **List every I/O node package (and `@wcstack/devtools/auto`) before `@wcstack/state/auto`** — module scripts run in document order, so this guarantees the elements are defined before state binds. Property/spread bindings survive a late definition (deferred via `whenDefined`, in `for:` / `if:` rows too), but a **command-token emit is never replayed**, so an emit fired while an element is still undefined is silently dropped.
@@ -351,7 +351,7 @@ Load `@wcstack/view-transition/auto` and put `<wcs-view-transition for="router">
     }
   }
 </script>
-<script type="module" src="https://esm.run/@wcstack/autoloader/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/autoloader@4.35.0/auto"></script>
 <body>
   <wcs-autoloader></wcs-autoloader>   <!-- Triggers the load lifecycle. Required -->
   <ui-button></ui-button>    <!-- auto-imports ./components/ui/button.js -->
@@ -407,9 +407,9 @@ export default class UiButton extends HTMLElement {
   <style>/* style active links via a.active */</style>
   <!-- I/O nodes before state: module scripts execute in document order, so every
        element is defined before state binds to it (§9-4). -->
-  <script type="module" src="https://esm.run/@wcstack/fetch/auto"></script>
-  <script type="module" src="https://esm.run/@wcstack/router/auto"></script>
-  <script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/fetch@4.35.0/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/router@4.35.0/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/state@4.35.0/auto"></script>
 </head>
 <body>
 
@@ -538,6 +538,7 @@ if (!url.pathname.startsWith("/api/") && extname(url.pathname) === "") {
 15. **`bootstrapRouter(options)` / `bootstrapAutoloader(options)` throw on an option they do not have** (`scanImportmap` included); `/auto` passes none (§1, §6).
 16. **`on*#delegate:` handlers belong to the root they were bound in** (`state-binding.md` §8): a node your code moves under another root — out of a component's shadow root to `document.body` (a dialog) — keeps its bindings but not its delegated handlers; leave `#delegate` off it (a plain `on*:` listens on the element and follows it). Moving within the document (a route body → `<body>`) keeps them.
 17. **A guard reads the session itself, inside its function.** It cannot see state, it runs before state on a page load, and its module is evaluated once: a session taken from state, or read at the module's top level, decides every navigation with what was there at page load — logged-in members are sent to `/login`, or a tab that logged out gets in. Read `localStorage` (the `<wcs-storage>` key) or the cookie inside the function (lint `wcs/session-read-at-module-top`, error in a guard's module).
+18. **A page drawn as many components (a tree of them) must not live inside a route** — a parameter-only navigation (`/node/1` → `/node/2`) disconnects and connects every one of them. Keep it outside the router, shown by a flag the router's `routeName` sets, and leave the route holding only `<wcs-head>` (router README, "switch it with state"; the `org-planner` seam app).
 
 ## `<wcs-link>` in a list, and coming back to a row (4.24)
 
