@@ -1,6 +1,6 @@
 # wcstack on a page it does not own — islands and widgets
 
-Sources: `docs/islands.md` (+ `.ja.md`), `packages/state/README.md` "Inserting markup yourself" and "Mounting Additional State", `docs/binder-protocol-design.md` §10, `docs/scoped-custom-element-registries.md`, `packages/state/src/features/release.ts`, `packages/state/src/features/diagnostics.ts`, and the `community-hall` seam app in `docs/seam-apps.md` (a CMS site with htmx 2, five islands, a widget on a Turbo site that runs wcstack 4.17). All verified against the actual files at v4.37.0; the htmx and Turbo frame snippets below were run in Chromium.
+Sources: `docs/islands.md` (+ `.ja.md`), `packages/state/README.md` "Inserting markup yourself" and "Mounting Additional State", `docs/binder-protocol-design.md` §10, `docs/scoped-custom-element-registries.md`, `packages/state/src/features/release.ts`, `packages/state/src/features/diagnostics.ts`, and the `community-hall` seam app in `docs/seam-apps.md` (a CMS site with htmx 2, five islands, a widget on a Turbo site that runs wcstack 4.17). All verified against the actual files at v4.37.1; the htmx and Turbo frame snippets below were run in Chromium.
 
 Read this before adding wcstack to a server-rendered site whose pages come from another template language and are swapped by htmx or Turbo, or before writing a widget that other sites paste into their pages. Everything else in this skill still applies inside the island.
 
@@ -62,8 +62,8 @@ htmx's history snapshot and Turbo's snapshot cache restore a page **as drawn**: 
 A page defines `<wcs-state>` once: the first copy of `@wcstack/state` it evaluates defines it, a second copy does nothing (`[wcs/package-twice]`). A widget that loads `/auto` on a page that runs wcstack therefore runs on the page's copy, of whatever version. Give the widget a shadow root with a scoped registry and define wcstack's tags into it — every package's `bootstrapXxx(config, registry)` takes the registry:
 
 ```js
-import { bootstrapState } from "https://esm.run/@wcstack/state@4.37.0";
-import { bootstrapSse } from "https://esm.run/@wcstack/sse@4.37.0";
+import { bootstrapState } from "https://esm.run/@wcstack/state@4.37.1";
+import { bootstrapSse } from "https://esm.run/@wcstack/sse@4.37.1";
 
 let registry = null;
 function widgetRegistry() {
@@ -87,7 +87,9 @@ customElements.define("partner-widget", PartnerWidget);
 
 - Import the main entries (they export `bootstrapXxx`), never `/auto` (it defines into the page's global registry), and pin the version.
 - The shadow root is the widget's own root: one state tree beside the page's, and neither stylesheet reaches the other.
-- Scoped registries ship in Chrome / Edge 146 and Safari 26; **Firefox has not shipped them** — where `new CustomElementRegistry()` throws, show a fallback (a link to the full page) rather than run on the page's copy.
+- Scoped registries ship in Chrome / Edge 146, Safari 26 and Firefox 159. Where `new CustomElementRegistry()` throws, show a fallback (a link to the full page) rather than run on the page's copy.
+- **Pin state at 4.37.1 or later here.** Up to 4.37.0 a custom element in a `for:` row or an `if:` branch of a scoped shadow root — an I/O node or a component of your own — stays empty in Chrome 158 and later, Firefox and WebKit, with no word but `[wcs/element-undefined]`; elements outside rows and branches work.
+- `@wcstack/router` does not work from a scoped registry alone (`route.initialize is not a function`): the URL belongs to the page, so a widget switches its views with `if:`.
 - Turbo's snapshot is a clone, and a clone has no shadow root: the widget starts again in `connectedCallback`. Under `data-turbo-preview` on `<html>` show a placeholder.
 
 ## 5. Checking
