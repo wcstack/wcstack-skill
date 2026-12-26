@@ -1,15 +1,15 @@
 # wcstack router / autoloader / app scaffold reference
 
-Sources: `packages/router/README.md` / `README.ja.md`, `packages/autoloader/README.ja.md`, root `README.md`, `examples/README.ja.md`, `examples/router-spa/` (index.html / server.js / README.ja.md), `packages/router/src/`, plus `docs/csp.md` / `docs/sri.md` and, for what `@wcstack/state` 4.0 changes on routes, `docs/migration-v4.md` §3.9 and `packages/state/src/dom/mount.ts`. All verified against the actual files at v4.37.1. The router behaviour 4.0 relies on arrived with router 3.5: a route carries its whole range out and back in (§1), a parameter-only navigation reconnects the route content once (§2), layouts bind on the first navigation (§3). What changes with `@wcstack/state` 4.0 is what state renders inside a route (§1), and `bootstrapRouter(options)` / `bootstrapAutoloader(options)` throw on an option they do not have (§1, §6).
+Sources: `packages/router/README.md` / `README.ja.md`, `packages/autoloader/README.ja.md`, root `README.md`, `examples/README.ja.md`, `examples/router-spa/` (index.html / server.js / README.ja.md), `packages/router/src/`, plus `docs/csp.md` / `docs/sri.md` and, for what `@wcstack/state` 4.0 changes on routes, `docs/migration-v4.md` §3.9 and `packages/state/src/dom/mount.ts`. All verified against the actual files at v5.0.0. The router behaviour 4.0 relies on arrived with router 3.5: a route carries its whole range out and back in (§1), a parameter-only navigation reconnects the route content once (§2), layouts bind on the first navigation (§3). What changes with `@wcstack/state` 4.0 is what state renders inside a route (§1), and `bootstrapRouter(options)` / `bootstrapAutoloader(options)` throw on an option they do not have (§1, §6).
 
 ## 1. Minimal SPA scaffold
 
 ### CDN loading (one package per line, `/auto` entry)
 
 ```html
-<script type="module" src="https://esm.run/@wcstack/fetch/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/router/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/fetch@5.0.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/router@5.0.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@5.0.0/auto"></script>
 ```
 
 `/auto` is a zero-config bootstrap that only performs registration (it passes no options). **List every I/O node package (and `@wcstack/devtools/auto`) before `@wcstack/state/auto`** — module scripts run in document order, so this guarantees the elements are defined before state binds. Property/spread bindings survive a late definition (deferred via `whenDefined`, in `for:` / `if:` rows too), but a **command-token emit is never replayed**, so an emit fired while an element is still undefined is silently dropped.
@@ -22,7 +22,7 @@ Swap each `esm.run` line for a version-pinned direct path with an `integrity` at
 
 ```html
 <script type="module"
-        src="https://cdn.jsdelivr.net/npm/@wcstack/router@4.37.1/dist/auto.min.js"
+        src="https://cdn.jsdelivr.net/npm/@wcstack/router@5.0.0/dist/auto.min.js"
         integrity="sha384-…"></script>
 ```
 
@@ -211,6 +211,10 @@ Manages the document `<head>` per route. Stack-based: the last one connected win
 
 `false` cancels → navigates to the path in the `guard` attribute. **A `<wcs-guard-handler>` without a `<script type="module">`** — a bundler that processes the HTML (Vite) takes inline scripts out; add `wcstack()` from `@wcstack/typescript/vite`, which keeps them (or mark them `vite-ignore`) — **closes its route since 4.7**: every navigation into it goes to the `guard` path (default `/`), with a `console.error`. Up to 4.6 it opened the route. Since 4.1 a redirect **replaces** the history entry (Back does not loop back into the redirect), is not logged, and guards that keep redirecting each other stop after 10 with an error; a redirect on page load stays in the page. **A guard cannot see the state tree, and on page load the landing route's guard can run before `@wcstack/state` has loaded** — read the session inside the function from where the page keeps it (`localStorage` under the `<wcs-storage>` key, stored as JSON: `JSON.parse(localStorage.getItem("app.session"))?.token`), which is also current in every tab. The module is evaluated **once**: never read the session at its top level. `toPath` has no query string — rebuild it from the third argument's `searchParams` for `?next=`. A redirected `navigate()` rejects with `AbortError`. `<wcs-guard-handler>` is removed from the DOM after parsing. It guards the `<wcs-route>` it is inside, wherever it sits there — before or after the nested routes, or inside an element (since 4.3; before, it guarded the route parsed last, so one after a route's nested routes guarded the last child). Outside any route it is reported with `console.error` (`[wcs/guard-handler-ignored]`): one that follows a route at the same level still guards that route, as before 4.3 — move it inside. Can also be set from JS via `route.guardHandler = fn`.
 
+**The guard can be a file** (5.0): `<wcs-guard-handler src="./guard.js"></wcs-guard-handler>`, the function being the file's `default export`. `src` resolves against the document's base URL, as `<wcs-state src>` does, and the file's own relative `import`s resolve against the file — an inline guard is evaluated from a `blob:` URL and can import no relative file. Use it to share one guard between routes, to import a helper, or under a strict CSP. With both, `src` is used.
+
+**A guard that throws, or rejects, closes its route** (5.0): the navigation goes to the `guard` path, as for `false`, and the error is reported (`[wcs/guard-failed]`); a file that cannot be loaded does the same. So a guard that reads data which can fail catches it and says where to go: `try { … } catch { return "/error"; }`.
+
 **Guard return values and the third argument** — the guard is the one async step before the route content swaps, so it doubles as the route's **loader** and **dynamic redirect**:
 
 | Return | Effect |
@@ -248,7 +252,7 @@ The third argument is a frozen `{ params, typedParams, searchParams, routeName }
 
 **A guard that takes time and redirects a page load**: on a page pinned to 4.22 or earlier, the route it redirects to is not bound (`[wcs/inserted-unbound]` a second later) — a guard that answers at once is fine. Fixed in 4.23.
 
-**Under a CSP, guards need the page nonce on the `<script>` that loads router, or `script-src blob:`.** The handler is evaluated through a `blob:` URL, and that import inherits the nonce of the tag that loaded the router bundle — `<script type="module" nonce="{RANDOM}" src="https://cdn.jsdelivr.net/npm/@wcstack/router@4.37.1/dist/auto.min.js">` runs guards under a policy without `blob:`. Unlike `<wcs-state>` there is **no `src=` form to escape to** — this asymmetry is known and unimplemented — so where no nonce can be issued (static hosting), guards force `script-src blob:` (router also retries through a `data:` URL, so `script-src data:` would pass too — do not open it; it is the riskier source). If that policy must stay strict, drop guards and gate on the route-content side (a `<template data-wcs="if: isAuthed">` swap) instead. A CSP-blocked guard is reported as CSP (on Firefox too), and the message names the nonce fix.
+**Under a CSP, guards need the page nonce on the `<script>` that loads router, or `script-src blob:`.** The handler is evaluated through a `blob:` URL, and that import inherits the nonce of the tag that loaded the router bundle — `<script type="module" nonce="{RANDOM}" src="https://cdn.jsdelivr.net/npm/@wcstack/router@5.0.0/dist/auto.min.js">` runs guards under a policy without `blob:`. Unlike `<wcs-state>` there is **no `src=` form to escape to** — this asymmetry is known and unimplemented — so where no nonce can be issued (static hosting), guards force `script-src blob:` (router also retries through a `data:` URL, so `script-src data:` would pass too — do not open it; it is the riskier source). If that policy must stay strict, drop guards and gate on the route-content side (a `<template data-wcs="if: isAuthed">` swap) instead. A CSP-blocked guard is reported as CSP (on Firefox too), and the message names the nonce fix.
 
 ### basename
 
@@ -256,7 +260,7 @@ The third argument is a frozen `{ params, typedParams, searchParams, routeName }
 <wcs-router basename="/app"> ... </wcs-router>
 ```
 
-The `basename` attribute does not change what relative URLs resolve against (`<wcs-fetch url="api/…">`, `<wcs-state src>`, the import map, the autoloader's `@components/`): on a deep link they resolve under the page's URL — an app in a subfolder wants `<base href="/subfolder/">`, which also gives the router its basename. Resolution order: (1) `basename` attribute → (2) derived from `<base href>` → (3) the page's own URL — which on a deep link or a reload at `/products/3` becomes the basename; since 4.3 that case warns `[wcs/base-href-missing]` at runtime (the lint reports it too): write `<base href="/">`. Normalization: prepend leading `/`, collapse consecutive slashes, strip trailing `/`, strip trailing `*.html` (`/app/index.html` → `/app`). Multiple routers can coexist in the same document as long as their basenames differ.
+The `basename` attribute does not change what relative URLs resolve against (`<wcs-fetch url="api/…">`, `<wcs-state src>`, the import map, the autoloader's `@components/`): on a deep link they resolve under the page's URL — an app in a subfolder wants `<base href="/subfolder/">`, which also gives the router its basename. Resolution order: (1) `basename` attribute → (2) derived from `<base href>` → (3) neither: the basename is empty, whatever URL the page was opened at — the app's root is the origin's root, and a deep link (`/products/3`) is routed as it is. An app in a subfolder that names neither has no route for its first URL: its `fallback` route shows, or without one the error `No route matched for path: /app`, which says that the basename is empty. An app at the root needs neither for its routes, but its relative URLs miss on a deep link: write `<base href="/">`, or root-absolute URLs. Normalization: prepend leading `/`, collapse consecutive slashes, strip trailing `/`, strip trailing `*.html` (`/app/index.html` → `/app`). Multiple routers can coexist in the same document as long as their basenames differ.
 
 **Multilingual sites: the locale goes in the basename, not a route pattern** (`examples/router-i18n`). Write `<base href="/ja/">` from a synchronous `<head>` script once the locale is known. A `/:lang` route parameter *breaks* the language switch: the router intercepts every same-origin navigation under its basename, so a link to another language would be handled client-side and per-locale modules (dictionary, `Intl` formatters) would never re-evaluate — the language silently does not change. With the locale in the basename, a link to `/en/…` falls outside the router's own path, and the browser performs a real navigation. Consequences: route patterns and in-app links stay locale-free, and **every URL on the page must be absolute** (`<base>` changes relative resolution — including `<wcs-state src>`, which resolves against the document base URL). Repair a locale-less URL in that same head script via `location.replace`, not a route guard (a guard *can* redirect dynamically by returning a string, but the head script runs before any module loads and the basename decision has to be made there anyway). **The language switch is a plain `<a href="/en/…">`**, not `<wcs-link>`: `to` is a route path the basename is added to, so `<wcs-link to="/en/search">` on a `/ja/` page goes to `/ja/en/search`. With `leaveConfirm` set the switch asks first, and the page cannot tell whether the reader accepted — record the chosen language on the next page (mark it in `sessionStorage` on click; the next page's head script commits it when the URL carries that language). Under a non-root base, lint a root-absolute `<wcs-state src="/app.js">` with `--root=<dir>` (4.10).
 
@@ -274,13 +278,13 @@ The `basename` attribute does not change what relative URLs resolve against (`<w
 <wcs-link to="/about">About</wcs-link>
 ```
 
-- Converted to an `<a>`. If `to` starts with `/`, it is a route path (basename auto-prepended; a `?query` / `#hash` suffix is kept). A value starting with `?` is a **query-only link** (current pathname + that query). Other values are external URLs.
+- Converted to an `<a>`. If `to` starts with `/`, it is a route path (basename auto-prepended; a `?query` / `#hash` suffix is kept). **The attribute is `to`, not `href`** — with a binding too (`data-wcs="to: .detailUrl"`): a link given only `href` makes an `<a>` with no `href`, and a click does nothing (`[wcs/link-href]`, lint error). A value starting with `?` is a **query-only link** (current pathname + that query). Other values are external URLs.
 - The `active` CSS class is applied on current-location match — and `aria-current="page"` alongside it. A `to` without a query compares the **pathname only**: `to="/products"` stays active on `/products?page=2`. A `to` with a query is the current page only when the URL's query equals it (4.10.1: the same parameters with the same values, in any order; a repeated key needs the same set), so `to="?q=a&page=2"` ("Next page") is not the current page on page 1, and a page-1 link that leaves `page` out (`to="?q=a"`) is not on page 2 — 4.10.0 allowed other parameters, so that link was current on every page, and up to 4.9 every such link was `aria-current="page"`. With `match="prefix"` a link with a query is also active, with `aria-current="true"`, where the URL's query has its parameters and more (a facet link `to="?type=book"` on `?type=book&sort=-year`). A `to` that ends with `?` (4.11) is a link with an empty query: an "All" tab `to="/notices?"` beside `to="/notices?cat=event"` is the current page only where the URL has no query (`to="/notices"` would be current on every tab); its href drops the `?`. Over a **paged** list the page is in the query too, so add `query-keys` (4.12): `<wcs-link to="/notices?" query-keys="cat">` and `<wcs-link to="/notices?cat=event" query-keys="cat">` compare `cat` only, and each tab is current on every page of its category — `aria-current="page"` on its first page, `"true"` on the others (without it the "All" tab is current on page 1 only, and with `match="prefix"` on every category). Keys are separated by spaces or commas. Name the keys `to` sets: a `query-keys` that names none of them (`to="/notices?cat=event" query-keys="page"`) leaves the link's own query out, so the tabs are all current at once (`wcs/link-query-key-ignored`, 4.15); leaving some out is fine (a category tab to page 1, `to="?cat=a&page=1" query-keys="cat"`). A repeated key (`?tag=a&tag=b`) is read two ways: `searchParams` keeps the last value, a link compares every value — give a key one value in links where state reads it through `searchParams`. `match="prefix"` (4.1) keeps a section link active on the paths under it (`/products/3`), with `aria-current="true"` there — so on `/products/new` a prefix "Products" and a "New product" link are both active (`"true"` and `"page"`); style `[aria-current="page"]` to show one mark.
 - **`current="page"` (4.30)** names the `aria-current` value the anchor gets wherever the link is active: `<wcs-link to="/reports" match="prefix" current="page">` is the current page on `/reports/12` too — a navigation whose items are sections. Without it: `page` on the path itself, `true` under it or through `query-keys`. A bound `aria-current` never reaches the anchor (the element sets it); `attr.current:` may be bound.
 - **Attribute forwarding**: at anchor creation, all `aria-*` plus `title` / `rel` / `target` / `download` / `hreflang` / `lang` / `dir` are copied host → anchor (`lang` / `dir` set the announcement language and direction of the link text, so a multilingual nav wants them). Afterwards only those fixed names keep tracking; **dynamic `aria-*` changes never reach the anchor** — including `data-wcs="attr.aria-label: ..."`. Write `aria-*` on `<wcs-link>` as static attributes. **`class` and `style` are never forwarded** (the host is `display:none`, and the anchor's `class` carries `active`): the `<a>` is the element after the host, not inside it — `wcs-link.back a` matches nothing; select it through its container (`nav a`) or `wcs-link.back + a`.
 - Since 4.7 a reload the page asks for (`location.reload()`, `history.go(0)`, `navigation.reload()`) reloads the document — up to 4.6 the router took it as a route change, so an "update available — reload" button or a service worker's update did nothing.
 - In browsers with the Navigation API, a plain `<a href="/about">` under the basename is **also** intercepted as an SPA navigation; fallback browsers get SPA behavior only through `<wcs-link>` — so it stays the recommendation.
-- **A form that posts goes to the server** (4.35), also when its `action` is under the basename: the router does not take a navigation that carries form data, and with `leaveConfirm` set it asks first. A `method="get"` form under the basename stays an SPA navigation (its fields become the query). To handle a form in the page, prevent its submission (`onsubmit#prevent:`) and send it with `<wcs-fetch>`, or write `navigateUrl` from the handler. Up to 4.34, where the Navigation API is, the router took a POST under its basename as a route change: nothing was sent and the fields were dropped.
+- **A form that posts goes to the server** (4.35), also when its `action` is under the basename: the router does not take a navigation that carries form data, and with `leaveConfirm` set it asks first. A `method="get"` form under the basename stays an SPA navigation (its fields become the query). To handle a form in the page, prevent its submission — `onsubmit:` does on a form with neither `action` nor `method`, `onsubmit#prevent:` on any — and send it with `<wcs-fetch>`, or write `navigateUrl` from the handler. A page pinned to 4.34 or below: `versions.md`.
 
 ### Programmatic navigation
 
@@ -353,7 +357,7 @@ Load `@wcstack/view-transition/auto` and put `<wcs-view-transition for="router">
     }
   }
 </script>
-<script type="module" src="https://esm.run/@wcstack/autoloader/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/autoloader@5.0.0/auto"></script>
 <body>
   <wcs-autoloader></wcs-autoloader>   <!-- Triggers the load lifecycle. Required -->
   <ui-button></ui-button>    <!-- auto-imports ./components/ui/button.js -->
@@ -403,15 +407,15 @@ export default class UiButton extends HTMLElement {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Required for deep links: without it, loading /products/3 directly makes that path the basename -->
+  <!-- Pins the app's root: on a deep link (/products/3) relative URLs resolve from it too -->
   <base href="/">
   <title>wcstack: router + state + fetch demo</title>
   <style>/* style active links via a.active */</style>
   <!-- I/O nodes before state: module scripts execute in document order, so every
        element is defined before state binds to it (§9-4). -->
-  <script type="module" src="https://esm.run/@wcstack/fetch/auto"></script>
-  <script type="module" src="https://esm.run/@wcstack/router/auto"></script>
-  <script type="module" src="https://esm.run/@wcstack/state/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/fetch@5.0.0/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/router@5.0.0/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/state@5.0.0/auto"></script>
 </head>
 <body>
 
@@ -432,8 +436,13 @@ export default class UiButton extends HTMLElement {
       get productId() { return this.routeParams.productId ?? null; },
       get isList() { return this.routeName === "products"; },
       get isDetail() { return this.routeName === "product-detail"; },
+      // The url follows the product opened last, which stays while another page is shown:
+      // <wcs-fetch> keeps it and stays quiet there, and a re-visit shows the value it has.
+      // (Going back to undefined would take the element's url away: the next visit fetches again.)
+      openedId: null,
+      $watch: { productId(id) { if (id !== null) this.openedId = id; } },   // also runs for a deep link's id
       get "productFetch.url"() {
-        return this.productId ? "/api/products/" + this.productId : undefined;
+        return this.openedId === null ? undefined : "/api/products/" + this.openedId;
       },
       get products() { return this["productsFetch.value"] ?? []; },
       openProduct() { this.navigateUrl = "/products/" + this["products.*.id"]; },
@@ -518,14 +527,14 @@ if (!url.pathname.startsWith("/api/") && extname(url.pathname) === "") {
 
 ## 9. Pitfall checklist
 
-1. **Deep links break without a `<base href>`** — `/`, or the basename (`/ja/`) — (the basename is mis-derived from `document.baseURI`).
+1. **Deep links break without a `<base href>`** — `/`, or the folder (`/ja/`): relative URLs resolve under the deep path, and an app in a subfolder matches no route (the router derives no basename).
 2. **The server needs a SPA fallback** — without it, reloads and direct links 404.
 3. **Bindings in router-stamped content work** (binder protocol: the router hands inserted subtrees — route content *and* `<wcs-head>` clones — to state, so per-route `<title data-wcs>` binds too). On a page **without** state the router warns about bindings that cannot work; the body-level `<template data-wcs="if:">` architecture remains a perfectly good pattern (router-spa still uses it).
 4. **Script order — I/O node packages must come before `@wcstack/state`.** State last closes the window in which a `$command.x.emit()` reaches zero subscribers (command tokens are not replayed). Where the order is out of your hands, gate the emitting control on `<wcs-defined timeout>`'s `pending` output rather than awaiting `customElements.whenDefined()` (which never rejects).
 5. In Light DOM layouts, elements with a `slot` attribute are only effective as direct children of `<wcs-layout>`.
 6. A type mismatch is not an error but "no match" — `/products/abc` passes through `:productId(int)` and falls to the fallback.
 7. Relative paths cannot be written on top-level routes. Nested routes use relative paths.
-8. `undefined` is never written to an element (write-skip) — if a getter returns `undefined`, `<wcs-fetch>` stays silent. The auto-fetch guard compares against the last url **actually fetched**, and a state that fetches nothing (empty/`undefined` url) does not update it: leaving a detail route and coming straight back to the same id re-enters with the same url and is **skipped**. Use `command.fetch` when a genuine re-run is wanted.
+8. A getter that returns `undefined` before any value writes nothing, but one that goes back to `undefined` after a url takes the url away — the next visit fetches again: keep the value the element should keep in the state (the skeleton's `openedId`). The auto-fetch guard compares against the last url **actually fetched**, and a state that fetches nothing (empty/`undefined` url) does not update it: leaving a detail route and coming straight back to the same id re-enters with the same url and is **skipped**. Use `command.fetch` when a genuine re-run is wanted.
 9. Autoloader load failures are not retried (waiters settle on failure too, so other lazy loads continue).
 10. Under a CSP, route guards need the page nonce on the `<script>` that loads router (their `blob:` import inherits it) or `script-src blob:`, and they have no external-file form (§4).
 11. **`data-bind` params are invisible to the upgrade-time `connectedCallback` of a not-yet-defined element** — they are assigned after `whenDefined()` resolves, which is after the upgrade (an already-defined element does get them before `connectedCallback`). Read them in a setter / `attributeChangedCallback`, define the element before the router renders, or bind `typedParams` on `<wcs-router>` into state (§2).
@@ -533,8 +542,9 @@ if (!url.pathname.startsWith("/api/") && extname(url.pathname) === "") {
 13. **`data` is `null` on any navigation whose guards return no object** — wrap content that reads it in `<template data-wcs="if: routeData">`. The router does not cache it: revisiting the same route with other params loads again, so keep anything worth reusing in your own state.
 14. **Text `{{ }}` directly under `<wcs-route>` or a layout template binds on the landing route only** — wrap it in an element (§1, §3); lint reports it (`wcs/route-bare-mustache`, 4.2). A `for:` / `if:` directly under `<wcs-route>` renders with `@wcstack/state` 4.0, but not at the top of a `<wcs-head>` (#204). Wrapping the whole body in one element works everywhere.
 15. **`bootstrapRouter(options)` / `bootstrapAutoloader(options)` throw on an option they do not have** (`scanImportmap` included); `/auto` passes none (§1, §6).
-16. **Delegated `on*:` handlers belong to the root they were bound in** (`state-binding.md` §8): a node your code moves under another root — out of a component's shadow root to `document.body` (a dialog) — keeps its bindings but not its delegated handlers; write `on*#direct:` on it. Moving within the document (a route body → `<body>`) keeps them.
+16. **`on*#delegate:` handlers belong to the root they were bound in** (`state-binding.md` §8): a node your code moves under another root — out of a component's shadow root to `document.body` (a dialog) — keeps its bindings but not its delegated handlers; leave `#delegate` off it (a plain `on*:` listens on the element and follows it). Moving within the document (a route body → `<body>`) keeps them.
 17. **A guard reads the session itself, inside its function.** It cannot see state, it runs before state on a page load, and its module is evaluated once: a session taken from state, or read at the module's top level, decides every navigation with what was there at page load — logged-in members are sent to `/login`, or a tab that logged out gets in. Read `localStorage` (the `<wcs-storage>` key) or the cookie inside the function (lint `wcs/session-read-at-module-top`, error in a guard's module).
+18. **A page drawn as many components (a tree of them) must not live inside a route** — a parameter-only navigation (`/node/1` → `/node/2`) disconnects and connects every one of them. Keep it outside the router, shown by a flag the router's `routeName` sets, and leave the route holding only `<wcs-head>` (router README, "switch it with state"; the `org-planner` seam app).
 
 ## `<wcs-link>` in a list, and coming back to a row (4.24)
 

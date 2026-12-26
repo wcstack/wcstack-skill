@@ -1,6 +1,6 @@
 # Screen and sensor APIs
 
-A page that uses what the device has: fullscreen, a small video window (Picture-in-Picture), the pointer lock, the screen's orientation, which way the phone points and how it moves, the share sheet, the contact picker, saved passwords, the eye dropper. Sources: `docs/device-apis.md` (+ `.ja.md`), the READMEs of `fullscreen`, `picture-in-picture`, `pointer-lock`, `screen-orientation`, `tilt`, `accelerometer`, `gyroscope`, `magnetometer`, `ambient-light-sensor`, `share`, `contacts`, `credential`, `eyedropper`, `permission`, `docs/timing-and-firing-contract.md` §8, §9, §16, §27. Written from the `stamp-rally` seam app. Verified against wcstack 4.37.1: the examples were run in Chromium, Firefox and WebKit; what is said about a phone was checked with stand-ins, not on a phone.
+A page that uses what the device has: fullscreen, a small video window (Picture-in-Picture), the pointer lock, the screen's orientation, which way the phone points and how it moves, the share sheet, the contact picker, saved passwords, the eye dropper. Sources: `docs/device-apis.md` (+ `.ja.md`), the READMEs of `fullscreen`, `picture-in-picture`, `pointer-lock`, `screen-orientation`, `tilt`, `accelerometer`, `gyroscope`, `magnetometer`, `ambient-light-sensor`, `share`, `contacts`, `credential`, `eyedropper`, `permission`, `docs/timing-and-firing-contract.md` §8, §9, §16, §27. Written from the `stamp-rally` seam app. Verified against wcstack 5.0.0: the examples were run in Chromium, Firefox and WebKit; what is said about a phone was checked with stand-ins, not on a phone.
 
 Three things hold for all of them: every one is missing on some device, every one that acts wants a tap, and none of them throws — a refusal is a value in `error` / `errorInfo`.
 
@@ -11,7 +11,7 @@ Fullscreen, Picture-in-Picture, the pointer lock, the share sheet, the pickers a
 - Emit in the tap's handler, before anything is awaited. `onclick: $command.x` and a state method that emits synchronously are both inside the event.
 - Do not emit from a `$watch`, when a response arrives, or after an `await`. Prepare what the command needs beforehand (make the picture when the card is shown, not in the tap) and disable the button until it is ready.
 - A command for an element the same update renders has nothing to act on yet (a `<wcs-fullscreen>` whose `target` is in an `if:` the handler just opened): emit after the render.
-- **A command that takes data is emitted from a state method.** `onclick: $command.share` passes the event as the data: `share(event)`, `select(event)`, `lock(event)` end in the browser's `TypeError`, `<wcs-credential>`'s `get(event)` resolves `null` without a word (lint `wcs/command-event-argument`, 4.25). Commands with no data — `requestFullscreen`, `start`, `open` — and `<wcs-fetch>`'s `fetch`, `<wcs-ws>`'s `close`, `<wcs-idle>`'s `start` (4.25) can be wired straight.
+- **A command that takes data is emitted from a state method.** `onclick: $command.share` emits with no arguments, so `share()`, `select()`, `lock()` and `<wcs-credential>`'s `get()` run with no data. Commands with no data — `requestFullscreen`, `start`, `open`, `<wcs-fetch>`'s `fetch`, `<wcs-ws>`'s `close`, `<wcs-idle>`'s `start` — can be wired straight.
 
 ```js
 $commandTokens: ["share"],
