@@ -2,7 +2,7 @@
 name: wcstack-app
 description: Build web apps, SPAs, and demo pages with wcstack (@wcstack/state, router, signals, and the wcs-* I/O node components such as wcs-fetch / wcs-storage / wcs-ws / wcs-midi / wcs-audio). Follows the project's standards-first, zero-config, buildless principles — one-line CDN loading, then state design → data-wcs binding → I/O node wiring → routing, with exact syntax. Use when the user asks (in any language) to build something with wcstack, wcs-state, data-wcs, wcs-fetch or other wcs-* tags, or a signals-based app (e.g. "build an app with wcstack", 「wcstackでアプリを作って」「wcs-fetchで〜して」). Also covers embedding wcs-* I/O nodes inside a React / Vue / Svelte / Solid app via the wc-bindable adapters. Do NOT use for generic Web Components / Custom Elements questions unrelated to wcstack, for building React / Vue / Lit / NoJS apps that do not touch wcstack, or for developing or modifying the wcstack packages themselves.
 metadata:
-  wcstack-version: "4.35.0"
+  wcstack-version: "5.0.0"
 ---
 
 # Building apps with wcstack
@@ -11,7 +11,7 @@ metadata:
 
 wcstack is a family of "standards-first, zero-config, buildless" Web Components packages. An app is correctly a **single HTML file + one-line CDN loads** — do not introduce bundlers, build steps, or npm install unless the user explicitly asks for them. A request for TypeScript or a production build is such a request: keep the state in a `.ts` file and build with Vite and `@wcstack/typescript/vite` (`references/verification.md` §2).
 
-**This skill describes wcstack 4.35.0** (the `wcstack-version` above): every rule here is that release's. A page pinned to a 4.x release: `references/versions.md`. 4.x code: `references/state-binding.md` §17. 3.x code: `references/state-binding.md` §16 and `docs/migration-v4.md` in the wcstack repo. Upgrading a 4.x app: `docs/upgrading-4x.md` in the wcstack repo. If the installed / CDN version is newer than this skill, spot-check syntax against the package READMEs.
+**This skill describes wcstack 5.0.0** (the `wcstack-version` above): every rule here is that release's. A page pinned to a 4.x release: `references/versions.md`. 4.x code: `references/state-binding.md` §17. 3.x code: `references/state-binding.md` §16 and `docs/migration-v4.md` in the wcstack repo. Upgrading a 4.x app: `docs/upgrading-4x.md` in the wcstack repo. If the installed / CDN version is newer than this skill, spot-check syntax against the package READMEs.
 
 What 4.0 changed from 3.x — write the current form even if you remember the 3.x one:
 
@@ -21,7 +21,7 @@ What 4.0 changed from 3.x — write the current form even if you remember the 3.
 - **Removed:** `$scan`, the names 3.2 renamed (`uc`, `inc`, `$trackDependency`, `$streams`, …), the `substr` filter, the `@state` selector, and the `bootstrapState()` options `debug` / `commentTextPrefix` / `enablePropagationContext`.
 - **A failed `<wcs-state>` reports once (`#49` / `#50`) and rejects `connectedCallbackPromise`** — in 4.0 a page-level markup error stops the whole `<wcs-state>`.
 
-What 5.0 changed from 4.x — 4.x code and memory write these differently; write the 5.0 form: **rows are matched by `id`**; `<wcs-storage>`'s **stored value wins the first sync** and its key is **`storage-key` only**; an element holds its `trigger` at the first sync; **`onsubmit:` prevents** a form with neither `action` nor `method`; **`on*:` listens on its own element** (`on…#delegate:` delegates); a `*` in `$postUpdate` is every row; a number input writes a number; `undefined` after a value reaches an element's input; the router derives no basename; an emitted command sees the inputs written before it; `#sync=` and `$behavior`'s other two keys are gone. The whole table: `references/state-binding.md` §17.
+What 5.0 changed from 4.x — 4.x code and memory write these differently; write the 5.0 form: **rows are matched by `id`**; `<wcs-storage>`'s **stored value wins the first sync** and its key is **`storage-key` only**; an element holds its `trigger` at the first sync; **`onsubmit:` prevents** a form with neither `action` nor `method`; **`on*:` listens on its own element** (`on…#delegate:` delegates); a `*` in `$postUpdate` is every row; a number input writes a number; `undefined` after a value reaches an element's input; the router derives no basename; a guard that throws closes its route; an emitted command sees the inputs written before it; `#sync=` and `$behavior`'s other two keys are gone. The whole table: `references/state-binding.md` §17.
 
 **This file holds the workflow, the invariants and the most frequent failures.** The exact syntax is in references/ next to this file — read the matching one before each phase:
 
@@ -29,7 +29,7 @@ What 5.0 changed from 4.x — 4.x code and memory write these differently; write
 |---|---|
 | `references/state-binding.md` | writing `<wcs-state>` / `data-wcs` / filters / events / tokens / `$watch` / `$listKeys` / `$eq*` / `$recursion` / components / CSP, SRI and split entries — what 5.0 changed from 4.x (§17), and its pitfall checklist at the end |
 | `references/router-and-scaffold.md` | SPA routing, layouts, guards, `<wcs-link>`, the autoloader, the index.html skeleton and the server fallback |
-| `references/io-node-catalog.md` | wiring I/O nodes (52 `wcs-*` tags) or writing a signals app |
+| `references/io-node-catalog.md` | wiring I/O nodes (53 `wcs-*` tags) or writing a signals app |
 | `references/forms.md` | a page that is mostly a form: IME input, fields that format, autofill, reset, rows of inputs, form controls of your own |
 | `references/long-lists.md` | a long list: infinite scroll, a feed, thousands of rows, a list the user comes back to |
 | `references/device-apis.md` | the screen and the sensors: fullscreen, Picture-in-Picture, pointer lock, orientation and motion, share, contacts, saved passwords |
@@ -51,9 +51,9 @@ What 5.0 changed from 4.x — 4.x code and memory write these differently; write
 
 ```html
 <!-- one /auto line per package, all at one version; @wcstack/state/auto goes LAST -->
-<script type="module" src="https://esm.run/@wcstack/fetch@4.35.0/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/router@4.35.0/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/state@4.35.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/fetch@5.0.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/router@5.0.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@5.0.0/auto"></script>
 ```
 
 - **State loads last.** A binding on a not-yet-defined element waits for its definition, but a **command-token emit is never replayed**: with state first, a `$command.x.emit()` fired before an I/O element is defined is silently dropped. `@wcstack/devtools/auto` also goes before state. **An element that starts on its own acts before state, too**: `<wcs-sse url="…">` / `<wcs-ws url="…">` / `<wcs-broadcast name="…">` written in the markup connect as soon as they are defined, and the events they dispatch before state binds reach no `eventToken.` / `$on` (an SSE snapshot lost: 8 waiting, 0 shown). Give the starting input from state — `data-wcs="url: streamUrl; eventToken.message: onEvent"` — so the element starts once the page is bound (4.33: `[wcs/event-before-binding]` at run time and in the lint). Where you cannot control the order (a pasted snippet, the autoloader), gate the control on `<wcs-defined tags="…" timeout="5000">`'s **`pending`** output (`disabled:`) — never `await customElements.whenDefined()`, which never rejects for a tag that never loads.
@@ -61,7 +61,7 @@ What 5.0 changed from 4.x — 4.x code and memory write these differently; write
 - An SPA **must have `<base href="/">`** (or its folder, `/app/`, `/ja/`) in `<head>` — the router derives no basename, and without it relative URLs (`src="state.js"`, `url="api/…"`) miss on a deep link — and **`<wcs-outlet>` right after its `<wcs-router>`**; to render inside `<main>`, put both there.
 - **Always set `<html lang>`** — the locale of the `locale` / `date` / `time` / `datetime` filters, read when state loads.
 - **One copy of each package, every wcstack line at one version.** `wcstack/auto` bundles state + router + fetch + storage + autoloader in one file — use it when the app uses that core anyway. Never merge files with jsDelivr `/combine/`.
-- The examples pin the release this skill was checked against (`@wcstack/state@4.35.0/auto`): keep every line and `@wcstack/lint` at one version. An unpinned `esm.run/@wcstack/<pkg>/auto` follows npm `latest`, and the page changes under you.
+- The examples pin the release this skill was checked against (`@wcstack/state@5.0.0/auto`): keep every line and `@wcstack/lint` at one version. An unpinned `esm.run/@wcstack/<pkg>/auto` follows npm `latest`, and the page changes under you.
 - **Production hardening, CSP, SRI and the split entries — only when the user asks**: `references/state-binding.md` §1–2. The one CSP fact that silently breaks a working page: the inline `<script type="module">` inside `<wcs-state>` is imported through a `blob:` URL, so under a strict policy the `<script>` that loads state needs the page nonce — or move the state to `src="./state.js"`.
 
 ### 3. State design
@@ -202,7 +202,7 @@ Run the lint first (§5); then check the page against this table. Each reference
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <script type="module" src="https://esm.run/@wcstack/state@4.35.0/auto"></script>
+  <script type="module" src="https://esm.run/@wcstack/state@5.0.0/auto"></script>
 </head>
 <body>
 <wcs-state>
