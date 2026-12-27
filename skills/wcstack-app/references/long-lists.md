@@ -1,6 +1,6 @@
 # Long lists
 
-A page with a long list: infinite scroll, a feed, a table of thousands of rows, a list the user comes back to. Sources: `docs/long-lists.md` (+ `.ja.md`), `packages/fetch/README.md` §5, `packages/intersection/README.md`, `docs/timing-and-firing-contract.md` §26, the router README "Where route content lives", `docs/seam-apps.md` (town-archive). Verified against wcstack 5.0.0; the infinite-scroll example, the abort on a filter change and the link back to a row's fragment were run in Chromium, Firefox and WebKit. What says 4.24 needs that release; on 4.23 see the notes.
+A page with a long list: infinite scroll, a feed, a table of thousands of rows, a list the user comes back to. Sources: `docs/long-lists.md` (+ `.ja.md`), `packages/fetch/README.md` §5, `packages/intersection/README.md`, `packages/scroll/README.md`, `docs/timing-and-firing-contract.md` §26, the router README "Where route content lives", `docs/seam-apps.md` (town-archive). Verified against wcstack 5.1.0; the infinite-scroll example, the abort on a filter change and the link back to a row's fragment were run in Chromium, Firefox and WebKit. What says 4.24 needs that release; on 4.23 see the notes.
 
 ## 1. What costs
 
@@ -59,7 +59,7 @@ export default {
 
 ## 4. A window of rows
 
-For thousands of rows on screen. Row heights known without the document (fixed, or computed from the data); `for:` over a getter that slices the list, in a box as tall as the whole list; the scroll position from one passive `scroll` listener added in `$connectedCallback`, read once a frame and written to state (no wcstack element reports it); the container's width from `<wcs-resize target="self" round>` (a hidden container reports `0`: keep the last real width in a setter). Decide who anchors the scroll: `overflow-anchor: none` on the list when it places its own rows. With `@wcstack/signals`: `For` with a `key`, `current()`, `selector()`, `delegateEvents()` before the table is built. Not worth it below a few hundred rows.
+For thousands of rows on screen. Row heights known without the document (fixed, or computed from the data); `for:` over a getter that slices the list, in a box as tall as the whole list; the scroll position from `<wcs-scroll>` (`<wcs-scroll data-wcs="top: top">` around the container that scrolls, or `target="page"`: once a frame, so nothing to throttle), with the first row, the slice and the padding above it as getters over `top`; the container's width from `<wcs-resize target="self" round>` (a hidden container reports `0`: keep the last real width in a setter). Decide who anchors the scroll: `overflow-anchor: none` on the list when it places its own rows. With `@wcstack/signals`: `For` with a `key`, `current()`, `selector()`, `delegateEvents()` before the table is built. Not worth it below a few hundred rows.
 
 ## 5. Coming back
 
