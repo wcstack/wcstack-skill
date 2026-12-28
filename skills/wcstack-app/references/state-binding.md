@@ -1,12 +1,12 @@
 # @wcstack/state Reference
 
-Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/migration-v4.md`, `docs/state-errors.md` (message numbers) and the 4.0.0 CHANGELOG entry — plus what 4.0 keeps from the 3.x documentation: `packages/state/README.ja.md`, `packages/state/examples/*`, `packages/fetch/examples/users-crud`, `docs/csp.md` / `docs/sri.md` / `docs/state-list-key-design.md` / `docs/state-watch-hook-design.md` / `docs/timing-and-firing-contract.md`. All verified against real code at v5.1.0, and the 4.0 rules against the 4.0 engine source. **The rules are 5.0's.** What 4.x code does differently: §17. A form from 3.x code and what replaced it: §16.
+Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/migration-v4.md`, `docs/state-errors.md` (message numbers) and the 4.0.0 CHANGELOG entry — plus what 4.0 keeps from the 3.x documentation: `packages/state/README.ja.md`, `packages/state/examples/*`, `packages/fetch/examples/users-crud`, `docs/csp.md` / `docs/sri.md` / `docs/state-list-key-design.md` / `docs/state-watch-hook-design.md` / `docs/timing-and-firing-contract.md`. All verified against real code at v5.2.0, and the 4.0 rules against the 4.0 engine source. **The rules are 5.0's.** What 4.x code does differently: §17. A form from 3.x code and what replaced it: §16.
 
 ## 1. CDN Loading
 
 ```html
 <!-- Auto-initialization (the one-liner used in all real examples) -->
-<script type="module" src="https://esm.run/@wcstack/state@5.1.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@5.2.0/auto"></script>
 ```
 
 ```html
@@ -21,7 +21,7 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 
 ```html
 <script type="module"
-        src="https://cdn.jsdelivr.net/npm/@wcstack/state@5.1.0/dist/auto.min.js"
+        src="https://cdn.jsdelivr.net/npm/@wcstack/state@5.2.0/dist/auto.min.js"
         integrity="sha384-…"></script>
 ```
 
@@ -39,7 +39,7 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 **The split auto entry** — one tag, no import map:
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@wcstack/state@5.1.0/dist/split/auto.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@wcstack/state@5.2.0/dist/split/auto.js"></script>
 <wcs-state features="scopes diagnostics">          <!-- the document's root <wcs-state> -->
   <script type="module">
     export default {
@@ -63,9 +63,9 @@ Sources: the 4.0 engine — wcstack `packages/state/src` and its README, `docs/m
 <script type="importmap">
 {
   "imports": {
-    "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.1.0/dist/split/core.js",
-    "@wcstack/state/features/temporal": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.1.0/dist/split/features/temporal.js",
-    "@wcstack/state/features/formats": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.1.0/dist/split/features/formats.js"
+    "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.2.0/dist/split/core.js",
+    "@wcstack/state/features/temporal": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.2.0/dist/split/features/temporal.js",
+    "@wcstack/state/features/formats": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.2.0/dist/split/features/formats.js"
   }
 }
 </script>
@@ -166,7 +166,7 @@ body:has(wcs-state:state(error)) .failed { display: block; }
 | `src="./data.json"` | `fetch(url)` | `connect-src <origin>` |
 | inner `<script type="module">` (method 5 — the default in every example) | text is extracted and imported through a **`blob:` URL** | **the page nonce on the `<script>` that loads state**, or **`script-src blob:`** |
 
-**The page's nonce rescues method 5 — on the `<script>` that loads state, not on the inner one.** A module's `import()` inherits the nonce of the `<script>` that loaded that module, so `<script type="module" nonce="{RANDOM}" src="https://cdn.jsdelivr.net/npm/@wcstack/state@5.1.0/dist/auto.min.js">` admits the `blob:` import under a policy without `blob:` (the browser's rule, not a wcstack feature — checked on Chromium, Firefox and WebKit). A hash cannot do this: a `blob:` module is fetched as an external script, so no inline hash ever matches it. Where no nonce can be issued (static hosting), it is `src="./state.js"` or `script-src blob:`, and opening `script-src blob:` means "allow all dynamically generated scripts", which gives away most of the reason for having a CSP. **Under a strict CSP, `src="./state.js"` stays the preferred form** — it needs neither `blob:` nor the nonce hand-off, and the double run below does not happen. Other consequences worth knowing before you write the policy:
+**The page's nonce rescues method 5 — on the `<script>` that loads state, not on the inner one.** A module's `import()` inherits the nonce of the `<script>` that loaded that module, so `<script type="module" nonce="{RANDOM}" src="https://cdn.jsdelivr.net/npm/@wcstack/state@5.2.0/dist/auto.min.js">` admits the `blob:` import under a policy without `blob:` (the browser's rule, not a wcstack feature — checked on Chromium, Firefox and WebKit). A hash cannot do this: a `blob:` module is fetched as an external script, so no inline hash ever matches it. Where no nonce can be issued (static hosting), it is `src="./state.js"` or `script-src blob:`, and opening `script-src blob:` means "allow all dynamically generated scripts", which gives away most of the reason for having a CSP. **Under a strict CSP, `src="./state.js"` stays the preferred form** — it needs neither `blob:` nor the nonce hand-off, and the double run below does not happen. Other consequences worth knowing before you write the policy:
 
 - **The browser evaluates the inner `<script type="module">` too.** Being a child of `<wcs-state>` does not stop it (only a `<template>` does). Its export goes nowhere, so state is unaffected, but with no CSP — or with the nonce on that inner `<script>` as well — **its top-level code runs twice**: once by the browser, once through state's `blob:` import. Under a CSP without a nonce on it, the browser's run is refused and the console shows one violation; state still loads. Either way, **keep side effects out of the top level** (no `fetch`, logging or assignments to globals next to `export default { … }`); do that work in methods or `$connectedCallback`.
 - **`<wcs-guard-handler>` goes through `blob:` too, and has no `src=` form.** The nonce on the `<script>` that loads router admits it the same way. Without a nonce, using guards forces `script-src blob:` (router also retries through a `data:` URL, so `script-src data:` would pass too — do not open it; it is the riskier source) — control access on the route-content side instead if the policy must stay strict.
@@ -686,8 +686,8 @@ export default {
 ### state ↔ wcs-fetch working example (skeleton of the users-crud example)
 
 ```html
-<script type="module" src="https://esm.run/@wcstack/fetch@5.1.0/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/state@5.1.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/fetch@5.2.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@5.2.0/auto"></script>
 
 <wcs-state>
   <script type="module">
@@ -808,6 +808,7 @@ Tooling knows the declaration: `@wcstack/lint` and the VS Code extension validat
   - **Since 4.35 a render leaves neither the state's module nor its data in the process**: the server compiles a `.js` / `.mjs` state (and an inline one) once and runs it per render. It is still evaluated per request, so a top-level `let` or `location.pathname` read at the top is the request's own. A loader hook does not see such a file, and `import.meta.url` has no `?wcs-render=`. Another file (`.ts`), one without a default export, or one that reads `import.meta` beyond `url` / `filename` / `dirname` is imported per render as before. Up to 4.34 every render left its module — and what it wrote into the state, a user's data included — in the process until it ended.
   - **`renderToString(html, { concurrent: true })`** (4.36) renders alongside other renders: use it on a server whose pages wait for an API. Without it a render waits for the one before it to end. Give the other packages' `bootstrapXxx()` the same options on every page (theirs are the process's).
   - **Each render starts from the default state configuration** (4.36): pass `bootstrapState()`'s options (`locale`, …) in every render's `bootstraps`. Up to 4.35 the options of one render stayed for the pages after it.
+  - **Without a DOM** (5.2): `renderer: "auto"`, or the package `@wcstack/server-lite` — `verification.md` §6. **Rows drawn by another server** (Rails, Django, Laravel): `enable-ssr="markup-1"` — `islands.md` §2.
   - **Runtimes** (4.35): `renderToString()` renders in Bun and Deno as in Node (on Bun a `.ts` `src` state is read from a copy written next to the file, so its folder must be writable), and in Cloudflare Workers with `nodejs_compat` — there `resolveModule` names the uploaded module under `/bundle`, and an inline `<script type="module">` state cannot run (move it into a file). Up to 4.34, Bun shared one `src` state across renders and failed most inline states, a relative `fetch("/…")` during a render failed on Bun and Deno, and every render threw in Workers.
   - **What the reader types before hydration is kept** (4.3): a form control whose value differs from its markup when the client starts gets it back after binding, with `input` / `change`, so a two-way binding writes it to state.
   - **`$connectedCallback` does not run on a hydrated client**: read browser-only state (`localStorage`, a media query) through an element (`<wcs-storage>`, `<wcs-media-query>`) or in `$watch` (client only). `date` / `time` / `datetime` format in the runtime's time zone — the server's, then the reader's — so the text can change at hydration; format in a getter with an explicit `timeZone` for one text.
