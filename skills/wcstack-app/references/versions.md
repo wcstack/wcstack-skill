@@ -1,6 +1,6 @@
 # A page pinned to an earlier release
 
-`SKILL.md` and the other references describe the release named in `SKILL.md`'s `wcstack-version`. Read this only when the page pins 5.1, 5.0 or a 4.x release on its wcstack lines (`https://esm.run/@wcstack/state@4.9.0/auto`). For 3.x code, read `state-binding.md` §16 instead.
+`SKILL.md` and the other references describe the release named in `SKILL.md`'s `wcstack-version`. Read this only when the page pins 5.2, 5.1, 5.0 or a 4.x release on its wcstack lines (`https://esm.run/@wcstack/state@4.9.0/auto`). For 3.x code, read `state-binding.md` §16 instead.
 
 - **Keep the lint at the page's version** (`npx @wcstack/lint@4.9.0`). An older lint reports newer syntax as an error, and a newer lint reports rules the page's runtime does not follow.
 - **Warnings arrive release by release.** The diagnostics warnings and lint rules this skill names may not exist at the page's version: silence there proves nothing. The checks themselves — the lint loop, the browser — still apply.
@@ -8,10 +8,11 @@
 
 ## What a pinned page writes differently
 
-Each row applies to every release up to and including the one named. The workarounds are the ones the seam apps used, recorded in `docs/upgrading-4x.md`; the 5.1 rows are what 5.2 added; the 5.0 rows are what 5.1 added; the 4.37.1 rows are what 5.0 changed, and their right column is the form `docs/migration-v5.md` gives for both.
+Each row applies to every release up to and including the one named. The workarounds are the ones the seam apps used, recorded in `docs/upgrading-4x.md`; the 5.2 rows are what 5.3 added; the 5.1 rows are what 5.2 added; the 5.0 rows are what 5.1 added; the 4.37.1 rows are what 5.0 changed, and their right column is the form `docs/migration-v5.md` gives for both.
 
 | Pinned at or below | What differs | Write instead |
 |---|---|---|
+| 5.2 | `@wcstack/server-lite` refuses a page with a volume (`mount=`), any `$behavior`, or state code that reads `location`; `renderer: "auto"` draws it with happy-dom | `@wcstack/server`; or the data in the root state, and what the URL says from `<wcs-router>`'s outputs |
 | 5.1 | No `enable-ssr="markup-1"`: rows a server drew stay beside the rows wcstack draws | Send the `for:` template and the data without rows, or draw with `@wcstack/server` beside the app |
 | 5.1 | No `@wcstack/turbo`, and no word when a Turbo morph overwrites a binding | `turbo-cache-control: no-cache`, the `turbo:*` handlers of `islands.md` §4, and no morphing where there are bindings |
 | 5.1 | No `renderer: "auto"`, `elements` or `@wcstack/server-lite` | `bootstraps`; every page renders on happy-dom |
