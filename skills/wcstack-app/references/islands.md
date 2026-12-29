@@ -1,6 +1,6 @@
 # wcstack on a page it does not own — islands and widgets
 
-Sources: `docs/islands.md` (+ `.ja.md`), `docs/server-markup-format.md`, `docs/server-frameworks/` (a guide each for Hono, Django, Rails and Laravel), `packages/turbo/README.md`, `packages/state/README.md` "Inserting markup yourself" and "Mounting Additional State", `docs/binder-protocol-design.md` §10, `docs/scoped-custom-element-registries.md`, `packages/state/src/features/release.ts`, `packages/state/src/features/diagnostics.ts`, and the `community-hall` seam app in `docs/seam-apps.md` (a CMS site with htmx 2, five islands, a widget on a Turbo site that runs wcstack 4.17). All verified against the actual files at v5.3.0; the htmx and Turbo frame snippets below were run in Chromium.
+Sources: `docs/islands.md` (+ `.ja.md`), `docs/server-markup-format.md`, `docs/server-frameworks/` (a guide each for Hono, Django, Rails and Laravel — PHP, Go and Rust), `packages/turbo/README.md`, `packages/state/README.md` "Inserting markup yourself" and "Mounting Additional State", `docs/binder-protocol-design.md` §10, `docs/scoped-custom-element-registries.md`, `packages/state/src/features/release.ts`, `packages/state/src/features/diagnostics.ts`, and the `community-hall` seam app in `docs/seam-apps.md` (a CMS site with htmx 2, five islands, a widget on a Turbo site that runs wcstack 4.17). All verified against the actual files at v5.4.0; the htmx and Turbo frame snippets below were run in Chromium.
 
 Read this before adding wcstack to a server-rendered site whose pages come from another template language and are swapped by htmx or Turbo, or before writing a widget that other sites paste into their pages. Everything else in this skill still applies inside the island.
 
@@ -46,8 +46,8 @@ A `for:` list is empty until the script arrives. A server with its own templates
 One script, no tag and no option, for a page that uses Turbo. **Put it before `@wcstack/state`'s line** (or `wcstack`'s): it has to see the page before it is bound.
 
 ```html
-<script type="module" src="https://esm.run/@wcstack/turbo@5.3.0/auto"></script>
-<script type="module" src="https://esm.run/@wcstack/state@5.3.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/turbo@5.4.0/auto"></script>
+<script type="module" src="https://esm.run/@wcstack/state@5.4.0/auto"></script>
 ```
 
 With it, take out `<meta name="turbo-cache-control" content="no-cache">` and every `turbo:*` handler of §4.
@@ -108,8 +108,8 @@ htmx's history snapshot and Turbo's snapshot cache restore a page **as drawn**: 
 A page defines `<wcs-state>` once: the first copy of `@wcstack/state` it evaluates defines it, a second copy does nothing (`[wcs/package-twice]`). A widget that loads `/auto` on a page that runs wcstack therefore runs on the page's copy, of whatever version. Give the widget a shadow root with a scoped registry and define wcstack's tags into it — every package's `bootstrapXxx(config, registry)` takes the registry:
 
 ```js
-import { bootstrapState } from "https://esm.run/@wcstack/state@5.3.0";
-import { bootstrapSse } from "https://esm.run/@wcstack/sse@5.3.0";
+import { bootstrapState } from "https://esm.run/@wcstack/state@5.4.0";
+import { bootstrapSse } from "https://esm.run/@wcstack/sse@5.4.0";
 
 let registry = null;
 function widgetRegistry() {
