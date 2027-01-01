@@ -1,6 +1,6 @@
 # State shared through a server (`$remote`, `@wcstack/sync`)
 
-Several people on one list, board or form, each seeing what the others write. Sources: `packages/sync/README.md`, `packages/state/README.md` "Sharing state with a server", `docs/remote-state-design.md` (+ `.ja.md`), `examples/shared-list/`. The example was run in Chromium with the published 5.5.0 packages.
+Several people on one list, board or form, each seeing what the others write. Sources: `packages/sync/README.md`, `packages/state/README.md` "Sharing state with a server", `docs/remote-state-design.md` (+ `.ja.md`), `examples/shared-list/`. The example was run in Chromium with the published 5.6.0 packages.
 
 **Experimental**: the names, and what the two sides send each other, may change in a minor. Say so to the user, and pin `@wcstack/state` and `@wcstack/sync` to one version, in the page and on the server.
 
@@ -38,11 +38,11 @@ export default {
 ```html
 <script type="importmap">
 { "imports": {
-  "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.5.0/dist/split/core.js",
-  "@wcstack/state/features/list-keys": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.5.0/dist/split/features/list-keys.js",
-  "@wcstack/state/features/remote": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.5.0/dist/split/features/remote.js",
-  "@wcstack/state/features/script-guard": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.5.0/dist/split/features/script-guard.js",
-  "@wcstack/sync/client": "https://cdn.jsdelivr.net/npm/@wcstack/sync@5.5.0/dist/client.esm.js"
+  "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/core.js",
+  "@wcstack/state/features/list-keys": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/features/list-keys.js",
+  "@wcstack/state/features/remote": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/features/remote.js",
+  "@wcstack/state/features/script-guard": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/features/script-guard.js",
+  "@wcstack/sync/client": "https://cdn.jsdelivr.net/npm/@wcstack/sync@5.6.0/dist/client.esm.js"
 } }
 </script>
 <script type="module">
@@ -61,13 +61,13 @@ export default {
 <p role="alert" data-wcs="textContent: sync.error"></p>
 ```
 
-- **Never leave `script-guard` out.** What others wrote is shown on this page: without it, a `javascript:` URL of theirs bound to `href` runs here when it is clicked. 5.5.0 does not say that it is missing, and the lint does not either.
-- `crypto.randomUUID()` exists on `https:` and `localhost` only, and 5.5.0 uses it itself: over plain `http:` on a LAN the whole state does not start. Serve the page over `https:`.
+- **Never leave `script-guard` out.** What others wrote is shown on this page: without it, a `javascript:` URL of theirs bound to `href` runs here when it is clicked. Since 5.6 `$remote` does not start without it, and the message names it.
+- `crypto.randomUUID()` exists on `https:` and `localhost` only: over plain `http:` on a LAN the `add()` above fails. Serve the page over `https:`, or make the id another way.
 - Other features the page uses are add-ons too: `temporal` for `$watch`, `formats` for the formatting filters (`state-binding.md`, split entries).
 - `paths`: `"items"` is the value and everything under it; `"!items.*.editing"` leaves a field out; `"rows.*.done"` shares one field of rows the page loads itself. A getter cannot be shared: share what it computes from.
-- `status` gets `{ state, pending, error, user, loading }`. `state` is `connecting`, `live`, `offline`, `signed-out`, `refused` or `user-changed` (the cookie is somebody else's now). After the last three the page does not connect again: tell the user to sign in or reload. Declare it with the two fields you bind, or the lint warns about them. Always show `sync.error`: a refused change goes back, and this is where the reason is.
+- `status` gets `{ state, pending, error, user, loading }`. `state` is `connecting`, `live`, `offline`, `signed-out`, `refused` or `user-changed` (the cookie is somebody else's now). After the last three the page does not connect again: tell the user to sign in or reload. Declare it with the two fields you bind, or the lint warns about them. Always show `sync.error`: a refused change goes back, and this is where the reason is. It stays until a change at the same place is saved, or until the page writes `this["sync.error"] = null`.
 - `commands: ["clear"]` names methods the page may ask the server to run: `await this.$remoteCall("clear")`.
-- Bind a shared text field with `value#onchange:`, so that a change is sent when the field is left and not at each key.
+- A shared text field may be bound with `value:`. While a write waits for its answer only the latest text is kept behind it, so there is no save for each key. `value#onchange:` sends it once, when the field is left.
 - A text two people edit at once is not merged: the later write of a field stands. `this.count++` of two at once is one: count in a method in `commands`, with `$remoteCall`.
 - A change made while offline is in the page's memory: a reload loses it. Show `sync.pending`.
 - The page sends the query of its own address: `/lists?list=home` connects to `/sync?list=home`.
@@ -115,7 +115,7 @@ process.once("SIGTERM", async () => { server.close(); await sync.end(); process.
 ```
 
 - **`params` is what a page asks for.** `room` must check that this user may enter; returning `params.get("list")` unchecked lets anybody in.
-- **`shape` is required** and is the only way in: each value is built again from it, and a field it does not have is refused, and never sent to a page either. Give every text and list a real limit.
+- **`shape` is required** and is the only way in: each value is built again from it, and a field it does not have is refused, and never sent to a page either. Give every text and list a real limit. Its types are the page's too: export `shape` from a file of its own, and in `state.js` write `/** @typedef {import("@wcstack/state/hub").Data<typeof import("./shape.js").shape>} Shared */`, then `items: /** @type {Shared["items"]} */ ([])` — no row type written twice.
 - **`write`**: without a rule a path is read-only. Only `true` allows; a string is the reason the user sees. For rows: `{ add, change, remove, move }` (`move` is never asked for a list with a sync store: its order is the store's, a new row is the last one, and moving rows is refused. To order rows, give them a field and sort by it).
 - **`stores`**: a change is saved before anyone else sees it. A list gets the rows that changed, `put: [{ row, was }]` and `del: [{ key, was }]`: write them in one transaction. `throw refuse("An item needs a text")` tells the user why; `throw stale()` when the row is no longer `was`. A value that may be lost is named in `unsaved: ["cursor"]`.
 - wcstack makes no table. Write the schema and the queries, with parameters.

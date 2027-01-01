@@ -1,6 +1,6 @@
 # A page pinned to an earlier release
 
-`SKILL.md` and the other references describe the release named in `SKILL.md`'s `wcstack-version`. Read this only when the page pins 5.4, 5.3, 5.2, 5.1, 5.0 or a 4.x release on its wcstack lines (`https://esm.run/@wcstack/state@4.9.0/auto`). For 3.x code, read `state-binding.md` §16 instead.
+`SKILL.md` and the other references describe the release named in `SKILL.md`'s `wcstack-version`. Read this only when the page pins 5.5, 5.4, 5.3, 5.2, 5.1, 5.0 or a 4.x release on its wcstack lines (`https://esm.run/@wcstack/state@4.9.0/auto`). For 3.x code, read `state-binding.md` §16 instead.
 
 - **Keep the lint at the page's version** (`npx @wcstack/lint@4.9.0`). An older lint reports newer syntax as an error, and a newer lint reports rules the page's runtime does not follow.
 - **Warnings arrive release by release.** The diagnostics warnings and lint rules this skill names may not exist at the page's version: silence there proves nothing. The checks themselves — the lint loop, the browser — still apply.
@@ -8,10 +8,14 @@
 
 ## What a pinned page writes differently
 
-Each row applies to every release up to and including the one named. The workarounds are the ones the seam apps used, recorded in `docs/upgrading-4x.md`; the 5.4 rows are what 5.5 added; the 5.3 rows are what 5.4 added; the 5.2 rows are what 5.3 added; the 5.1 rows are what 5.2 added; the 5.0 rows are what 5.1 added; the 4.37.1 rows are what 5.0 changed, and their right column is the form `docs/migration-v5.md` gives for both.
+Each row applies to every release up to and including the one named. The workarounds are the ones the seam apps used, recorded in `docs/upgrading-4x.md`; the 5.5 rows are what 5.6 changed; the 5.4 rows are what 5.5 added; the 5.3 rows are what 5.4 added; the 5.2 rows are what 5.3 added; the 5.1 rows are what 5.2 added; the 5.0 rows are what 5.1 added; the 4.37.1 rows are what 5.0 changed, and their right column is the form `docs/migration-v5.md` gives for both.
 
 | Pinned at or below | What differs | Write instead |
 |---|---|---|
+| 5.5 | `$remote` starts without `script-guard` and says nothing: a `javascript:` URL somebody else shared, bound to `href`, runs here when it is clicked | Put `script-guard` in `installFeatures` by hand |
+| 5.5 | A page with `$remote` does not start over plain `http:` (other than `localhost`) | Serve it over `https:` |
+| 5.5 | Each key typed in a shared `value:` is a save of its own, and `sync.error` goes at the next change anywhere | `value#onchange:` on a shared text field |
+| 5.5 | No `Data<typeof shape>` in `@wcstack/state/hub`; `wcs-schema` writes a library's mapped type as a bare `{}` | A type of your own for the rows |
 | 5.4 | No `$remote`, `@wcstack/state/hub` or `@wcstack/sync` (`shared-state.md`) | `<wcs-ws>` with messages of your own and `<wcs-fetch>` for the writes; the server checks each one |
 | 5.3 | `@wcstack/server-lite` has no `compile()`, no `/compiled` (`revive()`) and no `dist/embedded.js` | `renderToString()` for each request; on a server that is not Node, `@wcstack/server` beside the app or `enable-ssr="markup-1"` |
 | 5.3 | A page drawn by `@wcstack/server` shows its lists twice after a Turbo morph | No morphing on those pages |
