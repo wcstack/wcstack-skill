@@ -1,6 +1,6 @@
 # State shared through a server (`$remote`, `@wcstack/sync`)
 
-Several people on one list, board or form, each seeing what the others write. Sources: `packages/sync/README.md`, `packages/state/README.md` "Sharing state with a server", `docs/remote-state-design.md` (+ `.ja.md`), `examples/shared-list/`. The example was run in Chromium with the published 5.6.0 packages.
+Several people on one list, board or form, each seeing what the others write. Sources: `packages/sync/README.md`, `packages/state/README.md` "Sharing state with a server", `docs/remote-state-design.md` (+ `.ja.md`), `examples/shared-list/`. The example was run in Chromium with the published 5.7.0 packages.
 
 **Experimental**: the names, and what the two sides send each other, may change in a minor. Say so to the user, and pin `@wcstack/state` and `@wcstack/sync` to one version, in the page and on the server.
 
@@ -24,7 +24,7 @@ One `state.js` is read by the page **and** by the server. Only what `$remote.pat
 // state.js
 export default {
   $remote: { url: "/sync", paths: ["title", "items"], status: "sync" },
-  $listKeys: { items: "id" },              // a shared list needs keys; make the id in the page
+  $listKeys: { items: "id" },              // needed: each list of objects, a list in a row too
   title: "", items: [], draft: "", sync: { state: "connecting", error: "" },
   add() {
     this.items = this.items.concat({ id: crypto.randomUUID(), text: this.draft, done: false });
@@ -38,11 +38,11 @@ export default {
 ```html
 <script type="importmap">
 { "imports": {
-  "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/core.js",
-  "@wcstack/state/features/list-keys": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/features/list-keys.js",
-  "@wcstack/state/features/remote": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/features/remote.js",
-  "@wcstack/state/features/script-guard": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.6.0/dist/split/features/script-guard.js",
-  "@wcstack/sync/client": "https://cdn.jsdelivr.net/npm/@wcstack/sync@5.6.0/dist/client.esm.js"
+  "@wcstack/state/core": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.7.0/dist/split/core.js",
+  "@wcstack/state/features/list-keys": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.7.0/dist/split/features/list-keys.js",
+  "@wcstack/state/features/remote": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.7.0/dist/split/features/remote.js",
+  "@wcstack/state/features/script-guard": "https://cdn.jsdelivr.net/npm/@wcstack/state@5.7.0/dist/split/features/script-guard.js",
+  "@wcstack/sync/client": "https://cdn.jsdelivr.net/npm/@wcstack/sync@5.7.0/dist/client.esm.js"
 } }
 </script>
 <script type="module">
@@ -68,7 +68,7 @@ export default {
 - `status` gets `{ state, pending, error, user, loading }`. `state` is `connecting`, `live`, `offline`, `signed-out`, `refused` or `user-changed` (the cookie is somebody else's now). After the last three the page does not connect again: tell the user to sign in or reload. Declare it with the two fields you bind, or the lint warns about them. Always show `sync.error`: a refused change goes back, and this is where the reason is. It stays until a change at the same place is saved, or until the page writes `this["sync.error"] = null`.
 - `commands: ["clear"]` names methods the page may ask the server to run: `await this.$remoteCall("clear")`.
 - A shared text field may be bound with `value:`. While a write waits for its answer only the latest text is kept behind it, so there is no save for each key. `value#onchange:` sends it once, when the field is left.
-- A text two people edit at once is not merged: the later write of a field stands. `this.count++` of two at once is one: count in a method in `commands`, with `$remoteCall`.
+- A text two people edit at once is not merged: the later write of a field stands, and nobody is told. Where that must not happen, name the path in `guard` (§6). `this.count++` of two at once is one: count in a method in `commands`, with `$remoteCall`.
 - A change made while offline is in the page's memory: a reload loses it. Show `sync.pending`.
 - The page sends the query of its own address: `/lists?list=home` connects to `/sync?list=home`.
 
@@ -116,8 +116,9 @@ process.once("SIGTERM", async () => { server.close(); await sync.end(); process.
 
 - **`params` is what a page asks for.** `room` must check that this user may enter; returning `params.get("list")` unchecked lets anybody in.
 - **`shape` is required** and is the only way in: each value is built again from it, and a field it does not have is refused, and never sent to a page either. Give every text and list a real limit. Its types are the page's too: export `shape` from a file of its own, and in `state.js` write `/** @typedef {import("@wcstack/state/hub").Data<typeof import("./shape.js").shape>} Shared */`, then `items: /** @type {Shared["items"]} */ ([])` — no row type written twice.
-- **`write`**: without a rule a path is read-only. Only `true` allows; a string is the reason the user sees. For rows: `{ add, change, remove, move }` (`move` is never asked for a list with a sync store: its order is the store's, a new row is the last one, and moving rows is refused. To order rows, give them a field and sort by it).
+- **`write`**: without a rule a path is read-only. Only `true` allows; a string is the reason the user sees. For rows: `{ add, change, remove, move }` (`move` is never asked for a list with a sync store: its order is the store's, a new row is the last one, and moving rows is refused. To order rows, give them a field and sort by it). A rule gets `state`, as it was **before** the change, and `after`, as it would be: `"items.*": ({ after }) => after.total <= 100 || "Over the budget"`.
 - **`stores`**: a change is saved before anyone else sees it. A list gets the rows that changed, `put: [{ row, was }]` and `del: [{ key, was }]`: write them in one transaction. `throw refuse("An item needs a text")` tells the user why; `throw stale()` when the row is no longer `was`. A value that may be lost is named in `unsaved: ["cursor"]`.
+- A function of `stores` has `patience` seconds (30). After that a save is refused, and the changes behind it go on. Hand the last argument, an `AbortSignal`, to the database, and make a save safe to do twice. With `windows`, `find` is called several times at once.
 - wcstack makes no table. Write the schema and the queries, with parameters.
 - When another part of the app writes the table: `await sync.changed("items", list)`. Where somebody is signed out: `sync.recheck()`.
 - Bun and Deno connect differently: the README's "Other servers".
@@ -131,13 +132,53 @@ access: { mode: "single", days: 30, shape, write: ["cart", "!cart.*.price"] }
 
 No room and no sign-in: each browser has its own state, found by a cookie the answer to the page sets. `const { cookie } = await sync.visit(req)`, then `Set-Cookie`, and that answer must not be cached. With `authenticate`, each user has one instead. Never let the page write a price: leave it out of `write` and look it up on the server.
 
-## 5. Pitfalls
+## 5. Several rooms on one page
+
+Each room is a volume; its `state.js` is the one the server has, unchanged, and the address is on the element, so one file serves many rooms:
+
+```html
+<wcs-state json="{}"></wcs-state>
+<wcs-state mount="team" src="./board.js" remote-url="/sync?list=team"></wcs-state>
+<wcs-state mount="mine" src="./board.js" remote-url="/sync?list=mine"></wcs-state>
+<h2 data-wcs="textContent: team.title"></h2><small data-wcs="textContent: team.sync.state"></small>
+<ul><template data-wcs="for: team.items"><li data-wcs="textContent: .text"></li></template></ul>
+```
+
+- Volumes are an add-on here: `installFeatures([listKeys, scriptGuard, scopes, remote])`, `scopes` from `@wcstack/state/features/scopes` (one more line in the import map).
+- In `board.js` every path is the room's own (`this.items`, `$listKeys: { items: "id" }`, `this.$remoteCall("clear")`); in the HTML it has the mount in front.
+- A room that is cut or refused says so in its own `sync`; the others go on. Show each one's state. Nothing is atomic across two rooms.
+- Rooms with another `state.js` are another `createSync()`, at an address of its own.
+
+## 6. Two people edit one text (`guard`)
+
+```js
+$remote: { url: "/sync", paths: ["notes", "items"], guard: ["notes", "items.*.text"], status: "sync" },
+get lost() { return this["sync.refused"]?.find((r) => r.path === "notes" && r.theirs !== undefined); },
+useMine() { this["sync.refused"] = []; },
+useTheirs() { this.notes = this.lost.theirs; this["sync.refused"] = []; },
+```
+
+```html
+<textarea data-wcs="value: notes"></textarea>
+<template data-wcs="if: lost">
+  <p>Somebody else changed the notes. Theirs is:</p> <pre data-wcs="textContent: lost.theirs"></pre>
+  <button data-wcs="onclick: useMine">Use mine</button> <button data-wcs="onclick: useTheirs">Use theirs</button>
+</template>
+```
+
+- A change made on a value that is not there any more is refused. The field keeps what this person wrote, and nothing is sent from there **until the place is taken out of `sync.refused`**: always draw the choice, or that field is never saved again.
+- Read `this["sync.refused"]`, not `this.sync.refused`. Rows are named by their keys: `{ path: "items.*.text", keys: ["a1"], value, theirs }`.
+- An entry without `theirs` was refused for another reason (a rule, a failed save): the field shows the agreed value again, and `value` is what was lost.
+
+## 7. Pitfalls
 
 | Symptom | Cause |
 |---|---|
 | `[wcs/feature-not-installed] $remote …` | `remote` is not in `installFeatures`, or the page loads `/auto` |
 | Nothing is shared and nothing is said | The same, on a `/core` page without the `diagnostics` add-on: add it while developing |
 | `createSync` throws at start | The message names what is missing: a store for each shared path (or `unsaved`), `origins`, `shape`, `authenticate`, `room` |
+| `createSync` throws and names a list | A list of objects without a key's name in `$listKeys`, or with a function there |
+| `sync.error` is `not saved: no answer` | A function of `stores` took longer than `patience` |
 | The socket answers 403 | The page's origin is not in `origins`: `http://localhost:3000` and `http://127.0.0.1:3000` are two |
 | `sync.state` is `refused` | `room` returned `null` |
 | `sync.state` is `signed-out` | `authenticate` returned `null`; the page does not try again until it is loaded again |
