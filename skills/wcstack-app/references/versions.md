@@ -1,6 +1,6 @@
 # A page pinned to an earlier release
 
-`SKILL.md` and the other references describe the release named in `SKILL.md`'s `wcstack-version`. Read this only when the page pins 5.5, 5.4, 5.3, 5.2, 5.1, 5.0 or a 4.x release on its wcstack lines (`https://esm.run/@wcstack/state@4.9.0/auto`). For 3.x code, read `state-binding.md` §16 instead.
+`SKILL.md` and the other references describe the release named in `SKILL.md`'s `wcstack-version`. Read this only when the page pins 5.6, 5.5, 5.4, 5.3, 5.2, 5.1, 5.0 or a 4.x release on its wcstack lines (`https://esm.run/@wcstack/state@4.9.0/auto`). For 3.x code, read `state-binding.md` §16 instead.
 
 - **Keep the lint at the page's version** (`npx @wcstack/lint@4.9.0`). An older lint reports newer syntax as an error, and a newer lint reports rules the page's runtime does not follow.
 - **Warnings arrive release by release.** The diagnostics warnings and lint rules this skill names may not exist at the page's version: silence there proves nothing. The checks themselves — the lint loop, the browser — still apply.
@@ -8,10 +8,16 @@
 
 ## What a pinned page writes differently
 
-Each row applies to every release up to and including the one named. The workarounds are the ones the seam apps used, recorded in `docs/upgrading-4x.md`; the 5.5 rows are what 5.6 changed; the 5.4 rows are what 5.5 added; the 5.3 rows are what 5.4 added; the 5.2 rows are what 5.3 added; the 5.1 rows are what 5.2 added; the 5.0 rows are what 5.1 added; the 4.37.1 rows are what 5.0 changed, and their right column is the form `docs/migration-v5.md` gives for both.
+Each row applies to every release up to and including the one named. The workarounds are the ones the seam apps used, recorded in `docs/upgrading-4x.md`; the 5.6 rows are what 5.7 changed; the 5.5 rows are what 5.6 changed; the 5.4 rows are what 5.5 added; the 5.3 rows are what 5.4 added; the 5.2 rows are what 5.3 added; the 5.1 rows are what 5.2 added; the 5.0 rows are what 5.1 added; the 4.37.1 rows are what 5.0 changed, and their right column is the form `docs/migration-v5.md` gives for both.
 
 | Pinned at or below | What differs | Write instead |
 |---|---|---|
+| 5.6 | One shared state to a page: `$remote` and `$listKeys` are refused in a volume, and there is no `remote-url` | One room to a page, with a link to the others; `$listKeys` on the root with the full path (`"team.items": "id"`) |
+| 5.6 | No `$remote.guard` and no `sync.refused`: of two people's edits of one value the later stays, and nobody is told | A `write` rule or `save` that compares with what was read (`throw stale()`), or a field for each person |
+| 5.6 | A rule of `access.write` has no `after`: `state` is as it was before the change, so a rule about a total lets the change through that breaks it | Check the total in `save` and `throw refuse("…")` |
+| 5.6 | The server starts with a shared list of objects that has no key, and a change can land in another row when somebody removed one above it | Name the key in `$listKeys`, for a list in a row too (`"items.*.parts": "id"`) |
+| 5.6 | A function of `stores` that never answers stops its room until the server is started again | A time limit of your own in each `load` / `save` / `find` |
+| 5.6 | What a volume's getter computes is blank on a page `@wcstack/server` drew, until the volume's file has come | Put that getter on the root |
 | 5.5 | `$remote` starts without `script-guard` and says nothing: a `javascript:` URL somebody else shared, bound to `href`, runs here when it is clicked | Put `script-guard` in `installFeatures` by hand |
 | 5.5 | A page with `$remote` does not start over plain `http:` (other than `localhost`) | Serve it over `https:` |
 | 5.5 | Each key typed in a shared `value:` is a save of its own, and `sync.error` goes at the next change anywhere | `value#onchange:` on a shared text field |
